@@ -1,7 +1,12 @@
 package org.jconomy.storage;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -28,6 +33,7 @@ class PeriodicFlushSchedulerTests {
         task = mock(BukkitTask.class);
 
         when(periodicFlushConfig.getIntervalTicks()).thenReturn(1200);
+        when(periodicFlushConfig.getShutdownTimeout()).thenReturn(Duration.ofSeconds(10));
         when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
     }
 
@@ -95,17 +101,117 @@ class PeriodicFlushSchedulerTests {
     }
 
     @Test
-    void stop_cancels_the_scheduled_task() {
+    void stopAndAwaitIdle_cancels_the_scheduled_task() {
         var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
         flushScheduler.start();
 
-        flushScheduler.stop();
+        flushScheduler.stopAndAwaitIdle();
 
         verify(task).cancel();
     }
 
     @Test
-    void stop_before_start_does_not_throw() {
-        new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig).stop();
+    void stopAndAwaitIdle_before_start_returns_idle() {
+        assertTrue(new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig).stopAndAwaitIdle());
+    }
+
+    @Test
+    void stopAndAwaitIdle_returns_idle_when_no_flush_in_flight() {
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+
+        assertTrue(flushScheduler.stopAndAwaitIdle());
+    }
+
+    @Test
+    void timer_trigger_after_stop_does_not_dispatch_async_flush() {
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+
+        flushScheduler.stopAndAwaitIdle();
+        timerBody.getValue().run();
+
+        verify(scheduler, never()).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+    }
+
+    @Test
+    void stopAndAwaitIdle_returns_not_idle_when_flush_still_running_at_timeout() {
+        when(periodicFlushConfig.getShutdownTimeout()).thenReturn(Duration.ZERO);
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        when(scheduler.runTaskAsynchronously(eq(plugin), any(Runnable.class))).thenReturn(task);
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+        timerBody.getValue().run();
+
+        assertFalse(flushScheduler.stopAndAwaitIdle());
+    }
+
+    @Test
+    void stopAndAwaitIdle_waits_for_in_flight_flush_to_complete() throws Exception {
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        var asyncBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskAsynchronously(eq(plugin), asyncBody.capture())).thenReturn(task);
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+        timerBody.getValue().run();
+
+        var idle = CompletableFuture.supplyAsync(flushScheduler::stopAndAwaitIdle);
+        assertFalse(idle.isDone());
+        asyncBody.getValue().run();
+
+        assertTrue(idle.get(10, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void stopAndAwaitIdle_reports_failure_of_in_flight_flush() {
+        var failure = new IllegalStateException("simulated failure");
+        doThrow(failure).when(registry).flushAll();
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        var asyncBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskAsynchronously(eq(plugin), asyncBody.capture())).thenReturn(task);
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+        timerBody.getValue().run();
+        assertSame(failure, assertThrows(IllegalStateException.class, asyncBody.getValue()::run));
+
+        var thrown = assertThrows(IllegalStateException.class, flushScheduler::stopAndAwaitIdle);
+
+        assertSame(failure, thrown.getCause());
+    }
+
+    @Test
+    void timer_trigger_dispatches_again_after_failed_flush() {
+        doThrow(new IllegalStateException("simulated failure")).when(registry).flushAll();
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        var asyncBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskAsynchronously(eq(plugin), asyncBody.capture())).thenReturn(task);
+        new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig).start();
+        timerBody.getValue().run();
+        assertThrows(IllegalStateException.class, asyncBody.getValue()::run);
+
+        timerBody.getValue().run();
+
+        verify(scheduler, times(2)).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+    }
+
+    @Test
+    void stopAndAwaitIdle_reports_failure_to_dispatch_async_flush() {
+        var failure = new IllegalStateException("simulated failure");
+        var timerBody = ArgumentCaptor.forClass(Runnable.class);
+        when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
+        when(scheduler.runTaskAsynchronously(eq(plugin), any(Runnable.class))).thenThrow(failure);
+        var flushScheduler = new PeriodicFlushScheduler(plugin, scheduler, registry, periodicFlushConfig);
+        flushScheduler.start();
+        assertSame(failure, assertThrows(IllegalStateException.class, timerBody.getValue()::run));
+
+        var thrown = assertThrows(IllegalStateException.class, flushScheduler::stopAndAwaitIdle);
+
+        assertSame(failure, thrown.getCause());
     }
 }

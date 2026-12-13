@@ -24,7 +24,7 @@ public class PluginShutdown {
 
     public void run() {
         if (scheduler != null) {
-            runStep("Failed to stop periodic flush scheduler", scheduler::stop);
+            runStep("Failed to stop periodic flush scheduler", scheduler::stopAndAwaitIdle);
         }
         if (flushRegistry != null) {
             runStep("Failed to flush pending changes", flushRegistry::flushAll);
