@@ -45,7 +45,7 @@ class PluginShutdownTests {
         shutdown(scheduler, flushRegistry).run();
 
         var order = inOrder(scheduler, flushRegistry, extensionManager);
-        order.verify(scheduler).stop();
+        order.verify(scheduler).stopAndAwaitIdle();
         order.verify(flushRegistry).flushAll();
         order.verify(extensionManager).close();
     }
@@ -62,7 +62,7 @@ class PluginShutdownTests {
     @Test
     void run_logs_scheduler_stop_failure_and_still_flushes_and_closes_extensions() {
         var failure = new IllegalStateException("simulated failure");
-        doThrow(failure).when(scheduler).stop();
+        doThrow(failure).when(scheduler).stopAndAwaitIdle();
 
         shutdown(scheduler, flushRegistry).run();
 
