@@ -23,13 +23,25 @@ public class PluginShutdown {
     }
 
     public void run() {
-        if (scheduler != null) {
-            runStep("Failed to stop periodic flush scheduler", scheduler::stopAndAwaitIdle);
-        }
+        boolean schedulerIdle = scheduler == null || stopScheduler();
         if (flushRegistry != null) {
-            runStep("Failed to flush pending changes", flushRegistry::flushAll);
+            if (schedulerIdle) {
+                runStep("Failed to flush pending changes", flushRegistry::flushAll);
+            } else {
+                logger.severe("Periodic flush still running after shutdown timeout; skipping final flush. "
+                        + "Unflushed balance changes may be lost.");
+            }
         }
         runStep("Failed to close extensions", extensionManager::close);
+    }
+
+    private boolean stopScheduler() {
+        try {
+            return scheduler.stopAndAwaitIdle();
+        } catch (Exception ex) {
+            logger.log(Level.WARNING, "Failed to stop periodic flush scheduler", ex);
+            return true;
+        }
     }
 
     private void runStep(String failureMessage, Runnable step) {

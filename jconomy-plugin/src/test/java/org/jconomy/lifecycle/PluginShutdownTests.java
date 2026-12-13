@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,7 @@ class PluginShutdownTests {
     void setUp() {
         logger.setUseParentHandlers(false);
         logger.addHandler(handler);
+        when(scheduler.stopAndAwaitIdle()).thenReturn(true);
     }
 
     @Test
@@ -72,6 +75,17 @@ class PluginShutdownTests {
     }
 
     @Test
+    void run_skips_final_flush_and_still_closes_extensions_when_scheduler_does_not_become_idle() {
+        when(scheduler.stopAndAwaitIdle()).thenReturn(false);
+
+        shutdown(scheduler, flushRegistry).run();
+
+        verify(flushRegistry, never()).flushAll();
+        verify(extensionManager).close();
+        assertEquals(1, handler.severeMessages().size());
+    }
+
+    @Test
     void run_logs_flush_failure_and_still_closes_extensions() {
         var failure = new IllegalStateException("simulated failure");
         doThrow(failure).when(flushRegistry).flushAll();
@@ -98,10 +112,12 @@ class PluginShutdownTests {
 
     private static class CapturingLogHandler extends Handler {
         private final List<Throwable> thrownWarnings = new ArrayList<>();
+        private final List<String> severeMessages = new ArrayList<>();
 
         @Override
         public void publish(LogRecord record) {
-            if (record.getLevel().intValue() >= Level.WARNING.intValue()) thrownWarnings.add(record.getThrown());
+            if (record.getLevel() == Level.SEVERE) severeMessages.add(record.getMessage());
+            else if (record.getLevel() == Level.WARNING) thrownWarnings.add(record.getThrown());
         }
 
         @Override public void flush() {}
@@ -109,6 +125,10 @@ class PluginShutdownTests {
 
         List<Throwable> thrownWarnings() {
             return thrownWarnings;
+        }
+
+        List<String> severeMessages() {
+            return severeMessages;
         }
     }
 }
