@@ -1,5 +1,7 @@
 package org.jconomy.config;
 
+import java.time.Duration;
+
 public class DefaultCacheConfig implements CacheConfig {
     private final JConomyConfig config;
     private final PeriodicFlushConfig periodicFlushConfig;
@@ -46,6 +48,12 @@ public class DefaultCacheConfig implements CacheConfig {
         @Override
         public int getIntervalTicks() {
             return config.getInt(SECTION + "interval-ticks", 1200);
+        }
+
+        @Override
+        public Duration getShutdownTimeout() {
+            int seconds = config.getInt(SECTION + "shutdown-timeout-seconds", 30);
+            return Duration.ofSeconds(Math.max(0, seconds));
         }
     }
 }

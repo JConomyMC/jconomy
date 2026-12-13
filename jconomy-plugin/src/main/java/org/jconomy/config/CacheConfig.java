@@ -1,5 +1,7 @@
 package org.jconomy.config;
 
+import java.time.Duration;
+
 public interface CacheConfig {
     int getLruLimit();
 
@@ -12,5 +14,6 @@ public interface CacheConfig {
     public interface PeriodicFlushConfig {
         boolean isEnabled();
         int getIntervalTicks();
+        Duration getShutdownTimeout();
     }
 }

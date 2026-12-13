@@ -3,6 +3,8 @@ package org.jconomy.config;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 
 class DefaultPeriodicFlushConfigTests {
@@ -41,5 +43,29 @@ class DefaultPeriodicFlushConfigTests {
         when(root.getInt("cache.periodic-flush.interval-ticks", 1200)).thenReturn(1200);
 
         assertEquals(1200, configWith(root).getIntervalTicks());
+    }
+
+    @Test
+    void getShutdownTimeout_reads_shutdown_timeout_seconds_from_config() {
+        var root = mock(JConomyConfig.class);
+        when(root.getInt("cache.periodic-flush.shutdown-timeout-seconds", 30)).thenReturn(5);
+
+        assertEquals(Duration.ofSeconds(5), configWith(root).getShutdownTimeout());
+    }
+
+    @Test
+    void getShutdownTimeout_returns_default_when_key_absent() {
+        var root = mock(JConomyConfig.class);
+        when(root.getInt("cache.periodic-flush.shutdown-timeout-seconds", 30)).thenReturn(30);
+
+        assertEquals(Duration.ofSeconds(30), configWith(root).getShutdownTimeout());
+    }
+
+    @Test
+    void getShutdownTimeout_treats_negative_seconds_as_zero() {
+        var root = mock(JConomyConfig.class);
+        when(root.getInt("cache.periodic-flush.shutdown-timeout-seconds", 30)).thenReturn(-5);
+
+        assertEquals(Duration.ZERO, configWith(root).getShutdownTimeout());
     }
 }
