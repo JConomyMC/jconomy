@@ -3,9 +3,8 @@ package org.jconomy.adapters;
 import net.milkbowl.vault2.economy.EconomyResponse;
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
 
-public class DefaultResponseMapper implements EconomyResponseMapper {
+public class LegacyResponseMapper {
 
-    @Override
     public net.milkbowl.vault.economy.EconomyResponse getLegacyResponse(EconomyResponse modernResponse) {
         return new net.milkbowl.vault.economy.EconomyResponse(
                 modernResponse.amount.doubleValue(),
