@@ -1,12 +1,15 @@
 package org.jconomy.presentation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -36,7 +39,7 @@ public class DefaultNumberFormatterTests {
         when(mockNumberFormatterOptions.getGroupingOptions()).thenReturn(mockGrouping);
         when(mockNumberFormatterOptions.getFractionalOptions()).thenReturn(mockFractional);
         when(mockCurrencyOptions.getNumberFormatterOptions()).thenReturn(mockNumberFormatterOptions);
-        when(mockConfig.getCurrencyOptions(anyString())).thenReturn(mockCurrencyOptions);
+        when(mockConfig.getCurrencyOptions(anyString())).thenReturn(Optional.of(mockCurrencyOptions));
 
         formatter = new DefaultNumberFormatter(mockConfig);
     }
@@ -83,5 +86,15 @@ public class DefaultNumberFormatterTests {
         assertEquals(tc.expectedFormatted, result.formattedNumber(), "Formatted string mismatch");
         assertEquals(tc.expectedSingular, result.isSingular(), "Singular flag mismatch");
         assertEquals(tc.expectedNegative, result.isNegative(), "Negative flag mismatch");
+    }
+
+    @Test
+    void format_rejects_an_unconfigured_currency() {
+        when(mockConfig.getCurrencyOptions("silver")).thenReturn(Optional.empty());
+
+        var thrown = assertThrows(IllegalArgumentException.class,
+                () -> formatter.format(BigDecimal.ONE, "silver"));
+
+        assertEquals("Unknown currency: silver", thrown.getMessage());
     }
 }

@@ -22,7 +22,7 @@ public class YamlEconomyConfigTests {
   @MethodSource("groupingAndFractionalCases")
   void groupingAndFractional_matrix(NumberFormatterCase c) {
     var config = getStringYamlJConomyConfig(c.yaml());
-    var currency = config.getCurrencyOptions(TEST_CURRENCY);
+    var currency = config.getCurrencyOptions(TEST_CURRENCY).orElseThrow();
 
     assertNotNull(currency, "Expected currency node to exist");
 
@@ -239,8 +239,8 @@ public class YamlEconomyConfigTests {
                 display-name-singular: Tokens
             """);
 
-    var defaultCurrencyOptions = config.getCurrencyOptions("gold");
-    var nonDefaultCurrencyOptions = config.getCurrencyOptions("tokens");
+    var defaultCurrencyOptions = config.getCurrencyOptions("gold").orElseThrow();
+    var nonDefaultCurrencyOptions = config.getCurrencyOptions("tokens").orElseThrow();
 
     assertNotNull(defaultCurrencyOptions);
     assertNotNull(nonDefaultCurrencyOptions);
@@ -270,8 +270,8 @@ public class YamlEconomyConfigTests {
                   warm-on-teleport: true
             """);
 
-    var gold = config.getCurrencyOptions("gold");
-    var tokens = config.getCurrencyOptions("tokens");
+    var gold = config.getCurrencyOptions("gold").orElseThrow();
+    var tokens = config.getCurrencyOptions("tokens").orElseThrow();
 
     assertNotNull(gold);
     assertNotNull(tokens);
@@ -281,6 +281,19 @@ public class YamlEconomyConfigTests {
 
     assertTrue(tokens.getCacheOptions().isWarmOnJoinEnabled());
     assertTrue(tokens.getCacheOptions().isWarmOnTeleportEnabled());
+  }
+
+  @Test
+  void getCurrencyOptions_is_empty_for_an_unconfigured_currency() {
+    var config = getStringYamlJConomyConfig(
+        """
+            default-currency: gold
+            currencies:
+              gold:
+                display-name-singular: Gold
+            """);
+
+    assertTrue(config.getCurrencyOptions("silver").isEmpty());
   }
 
   YamlEconomyConfig getStringYamlJConomyConfig(String yaml) {

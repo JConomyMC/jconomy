@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class DefaultCurrencyFormatterTests {
         currencyOptions = mock(CurrencyOptions.class);
         numberFormatter = mock(NumberFormatter.class);
         formatter = new DefaultCurrencyFormatter(config, numberFormatter);
-        when(config.getCurrencyOptions("gold")).thenReturn(currencyOptions);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(currencyOptions));
     }
 
     @Test
@@ -109,5 +110,15 @@ class DefaultCurrencyFormatterTests {
                 .thenReturn(new NumberFormatResult("5", false, false));
 
         assertEquals("Golds", formatter.format(new BigDecimal("5"), "gold"));
+    }
+
+    @Test
+    void format_rejects_an_unconfigured_currency() {
+        when(config.getCurrencyOptions("silver")).thenReturn(Optional.empty());
+
+        var thrown = assertThrows(IllegalArgumentException.class,
+                () -> formatter.format(BigDecimal.ONE, "silver"));
+
+        assertEquals("Unknown currency: silver", thrown.getMessage());
     }
 }

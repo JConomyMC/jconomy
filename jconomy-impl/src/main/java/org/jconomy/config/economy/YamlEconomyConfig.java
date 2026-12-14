@@ -1,5 +1,6 @@
 package org.jconomy.config.economy;
 
+import java.util.Optional;
 import java.util.Set;
 
 import org.jconomy.config.JConomyConfig;
@@ -36,13 +37,13 @@ public class YamlEconomyConfig implements EconomyConfig {
     }
 
     @Override
-    public CurrencyOptions getCurrencyOptions(String currencyName) {
+    public Optional<CurrencyOptions> getCurrencyOptions(String currencyName) {
         var key = "currencies." + currencyName;
         if (config.isSet(key)) {
             var isDefaultCurrency = currencyName.equals(getDefaultCurrency());
-            return new YamlCurrencyOptions(config.getSection(key), getDefaultNumberFormatterOptions(), isDefaultCurrency);
+            return Optional.of(new YamlCurrencyOptions(config.getSection(key), getDefaultNumberFormatterOptions(), isDefaultCurrency));
         }
-        return null;
+        return Optional.empty();
     }
 
     private static final class BuiltInNumberFormatterOptions implements NumberFormatterOptions {

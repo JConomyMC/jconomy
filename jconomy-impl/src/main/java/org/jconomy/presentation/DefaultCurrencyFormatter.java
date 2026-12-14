@@ -15,7 +15,8 @@ public class DefaultCurrencyFormatter implements CurrencyFormatter {
 
     @Override
     public String format(BigDecimal amount, String currency) {
-        var currencyOptions = config.getCurrencyOptions(currency);
+        var currencyOptions = config.getCurrencyOptions(currency)
+            .orElseThrow(() -> new IllegalArgumentException("Unknown currency: " + currency));
         var formatResult = numberFormatter.format(amount, currency);
 
         return currencyOptions.getFormatString()
