@@ -3,6 +3,7 @@ package org.jconomy.dependencyinjection;
 import java.util.function.Function;
 
 import com.merenze.dependencyinjection.ServiceBuilder;
+import com.merenze.dependencyinjection.ServiceProvider;
 
 public class DefaultServiceBuilder implements JConomyServiceRegistrar {
     private final ServiceBuilder internalBuilder = new ServiceBuilder();
@@ -39,11 +40,14 @@ public class DefaultServiceBuilder implements JConomyServiceRegistrar {
     @Override
     public <T> JConomyServiceRegistrar addSingletonFactory(Class<T> type, Function<JConomyServiceProvider, T> factory) {
         validateState();
-        internalBuilder.addSingletonFactory(type, internalProvider -> {
-            var provider = internalProvider.getRequiredService(JConomyServiceProvider.class);
-            return factory.apply(provider);
-        });
+        internalBuilder.addSingletonFactory(type, internalProvider -> factory.apply(providerOver(internalProvider)));
         return this;
+    }
+
+    private static JConomyServiceProvider providerOver(ServiceProvider internalProvider) {
+        var provider = new DefaultServiceProvider();
+        provider.setDelegate(internalProvider);
+        return provider;
     }
 
     public JConomyServiceProvider build() {

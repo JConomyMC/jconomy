@@ -42,6 +42,17 @@ class DefaultServiceBuilderTests {
     }
 
     @Test
+    void factory_can_resolve_another_registered_service() {
+        var builder = new DefaultServiceBuilder();
+        builder.addSingleton(Integer.class, 5);
+        builder.addSingletonFactory(String.class, provider -> "value " + provider.getRequiredService(Integer.class));
+
+        var provider = builder.build();
+
+        assertEquals("value 5", provider.getRequiredService(String.class));
+    }
+
+    @Test
     void build_twice_throws_IllegalStateException() {
         var builder = new DefaultServiceBuilder();
         builder.build();
