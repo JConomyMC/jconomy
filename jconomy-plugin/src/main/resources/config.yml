@@ -46,8 +46,8 @@ currencies:
   # Add any amount of currencies here.
   # Use any key (e.g., 'gold' below) to begin a currency section.
   gold:
-    display-name-singular: '&6ɢᴏʟᴅ ᴄᴏɪɴs'
-    display-name-plural: '&6ɢᴏʟᴅ ᴄᴏɪɴ'
+    display-name-singular: '&6ɢᴏʟᴅ ᴄᴏɪɴ'
+    display-name-plural: '&6ɢᴏʟᴅ ᴄᴏɪɴs'
     symbol: '&🪙ɢᴏʟᴅ'
     format-string: '%sign%%symbol%%amount_formatted% %display_name%'
     number-formatter:
