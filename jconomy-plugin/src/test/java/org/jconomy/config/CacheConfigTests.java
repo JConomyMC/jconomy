@@ -69,4 +69,13 @@ class CacheConfigTests {
 
         assertTrue(config.isWarmOnTeleportEnabled());
     }
+
+    @Test
+    void settings_fall_back_to_defaults_when_cache_section_absent() {
+        var config = configWith("default-currency: gold");
+
+        assertEquals(10000, config.getLruLimit());
+        assertTrue(config.isWarmOnJoinEnabled());
+        assertTrue(config.isWarmOnTeleportEnabled());
+    }
 }
