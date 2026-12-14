@@ -25,9 +25,9 @@ public class YamlEconomyConfig implements EconomyConfig {
     public NumberFormatterOptions getDefaultNumberFormatterOptions() {
         var key = "default-number-formatter";
         if (config.isSet(key)) {
-            return new YamlNumberFormatterOptions(config.getSection(key));
+            return new YamlNumberFormatterOptions(config.getSection(key), BuiltInNumberFormatterOptions.INSTANCE);
         }
-        return null;
+        return BuiltInNumberFormatterOptions.INSTANCE;
     }
 
     @Override
@@ -45,125 +45,119 @@ public class YamlEconomyConfig implements EconomyConfig {
         return null;
     }
 
-    public class YamlNumberFormatterOptions implements NumberFormatterOptions {
-        private final JConomyConfig config;
-        private final NumberFormatterOptions defaultNumberFormatterOptions;
+    private static final class BuiltInNumberFormatterOptions implements NumberFormatterOptions {
+        private static final BuiltInNumberFormatterOptions INSTANCE = new BuiltInNumberFormatterOptions();
 
-        public YamlNumberFormatterOptions(JConomyConfig config) {
-            this(config, null);
+        private static final GroupingOptions GROUPING = new GroupingOptions() {
+            @Override
+            public int getGroupSize() {
+                return 3;
+            }
+
+            @Override
+            public String getGroupSeparator() {
+                return ",";
+            }
+        };
+
+        private static final FractionalOptions FRACTIONAL = new FractionalOptions() {
+            @Override
+            public boolean isRoundingEnabled() {
+                return true;
+            }
+
+            @Override
+            public int getPlaces() {
+                return 2;
+            }
+
+            @Override
+            public String getSeparator() {
+                return ".";
+            }
+        };
+
+        @Override
+        public GroupingOptions getGroupingOptions() {
+            return GROUPING;
         }
 
-        public YamlNumberFormatterOptions(
-            JConomyConfig config,
-            NumberFormatterOptions defaultNumberFormatterOptions
-        ) {
+        @Override
+        public FractionalOptions getFractionalOptions() {
+            return FRACTIONAL;
+        }
+    }
+
+    public class YamlNumberFormatterOptions implements NumberFormatterOptions {
+        private final JConomyConfig config;
+        private final NumberFormatterOptions defaults;
+
+        public YamlNumberFormatterOptions(JConomyConfig config, NumberFormatterOptions defaults) {
             this.config = config;
-            this.defaultNumberFormatterOptions = defaultNumberFormatterOptions;
+            this.defaults = defaults;
         }
 
         @Override
         public GroupingOptions getGroupingOptions() {
             var key = "grouping";
             if (config.isSet(key)) {
-                if (defaultNumberFormatterOptions != null) {
-                    return new YamlGroupingOptions(config.getSection(key), defaultNumberFormatterOptions.getGroupingOptions());
-                }
-                return new YamlGroupingOptions(config.getSection(key));
+                return new YamlGroupingOptions(config.getSection(key), defaults.getGroupingOptions());
             }
-            if (defaultNumberFormatterOptions != null) {
-                return defaultNumberFormatterOptions.getGroupingOptions();
-            }
-            return null;
+            return defaults.getGroupingOptions();
         }
 
         @Override
         public FractionalOptions getFractionalOptions() {
             var key = "fractional";
             if (config.isSet(key)) {
-                if (defaultNumberFormatterOptions != null) {
-                    return new YamlFractionalOptions(config.getSection(key), defaultNumberFormatterOptions.getFractionalOptions());
-                }
-                return new YamlFractionalOptions(config.getSection(key));
+                return new YamlFractionalOptions(config.getSection(key), defaults.getFractionalOptions());
             }
-            if (defaultNumberFormatterOptions != null) {
-                return defaultNumberFormatterOptions.getFractionalOptions();
-            }
-            return null;
+            return defaults.getFractionalOptions();
         }
 
         public class YamlGroupingOptions implements GroupingOptions {
             private final JConomyConfig config;
-            private final GroupingOptions defaultGroupingOptions;
+            private final GroupingOptions defaults;
 
-            public YamlGroupingOptions(JConomyConfig config) {
-                this(config, null);
-            }
-
-            public YamlGroupingOptions(JConomyConfig config, GroupingOptions defaultGroupingOptions) {
+            public YamlGroupingOptions(JConomyConfig config, GroupingOptions defaults) {
                 this.config = config;
-                this.defaultGroupingOptions = defaultGroupingOptions;
+                this.defaults = defaults;
             }
 
             @Override
             public int getGroupSize() {
-                var key = "group-size";
-                if (defaultGroupingOptions != null) {
-                    return config.getInt(key, defaultGroupingOptions.getGroupSize());
-                }
-                return config.getInt(key);
+                return config.getInt("group-size", defaults.getGroupSize());
             }
 
             @Override
             public String getGroupSeparator() {
-                var key = "separator";
-                if (defaultGroupingOptions != null) {
-                    return config.getString(key, defaultGroupingOptions.getGroupSeparator());
-                }
-                return config.getString(key);
+                return config.getString("separator", defaults.getGroupSeparator());
             }
-
         }
 
         public class YamlFractionalOptions implements FractionalOptions {
             private final JConomyConfig config;
-            private final FractionalOptions defaultFractionalOptions;
+            private final FractionalOptions defaults;
 
-            public YamlFractionalOptions(JConomyConfig config) {
-                this(config, null);
-            }
-
-            public YamlFractionalOptions(JConomyConfig config, FractionalOptions defaultFractionalOptions) {
+            public YamlFractionalOptions(JConomyConfig config, FractionalOptions defaults) {
                 this.config = config;
-                this.defaultFractionalOptions = defaultFractionalOptions;
+                this.defaults = defaults;
             }
 
             @Override
             public boolean isRoundingEnabled() {
-                var key = "round";
-                if (defaultFractionalOptions != null) {
-                    return config.getBoolean(key, defaultFractionalOptions.isRoundingEnabled());
-                }
-                return config.getBoolean(key);
+                return config.getBoolean("round", defaults.isRoundingEnabled());
             }
 
             @Override
             public int getPlaces() {
-                var key = "places";
-                if (defaultFractionalOptions != null) {
-                    return config.getInt(key, defaultFractionalOptions.getPlaces());
-                }
-                return config.getInt(key);
+                return config.getInt("places", defaults.getPlaces());
             }
 
             @Override
             public String getSeparator() {
-                var key = "separator";
-                if (defaultFractionalOptions != null) {
-                    return config.getString(key, defaultFractionalOptions.getSeparator());
-                }
-                return config.getString(key);
+                return config.getString("separator", defaults.getSeparator());
             }
-
         }
     }
 
@@ -171,10 +165,6 @@ public class YamlEconomyConfig implements EconomyConfig {
         private final JConomyConfig config;
         private final NumberFormatterOptions defaultNumberFormatterOptions;
         private final boolean defaultWarmOnJoinEnabled;
-
-        public YamlCurrencyOptions(JConomyConfig config) {
-            this(config, null, false);
-        }
 
         public YamlCurrencyOptions(
             JConomyConfig config,

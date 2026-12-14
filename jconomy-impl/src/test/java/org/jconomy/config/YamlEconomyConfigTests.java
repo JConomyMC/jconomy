@@ -3,7 +3,6 @@ package org.jconomy.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.stream.Stream;
@@ -28,22 +27,12 @@ public class YamlEconomyConfigTests {
     assertNotNull(currency, "Expected currency node to exist");
 
     var fmt = currency.getNumberFormatterOptions();
-
-    if (!c.expectFormatterPresent()) {
-      assertNull(fmt, "Expected formatter to be null");
-      return;
-    }
-
-    assertNotNull(fmt);
-
     var g = fmt.getGroupingOptions();
     var f = fmt.getFractionalOptions();
 
-    assertNotNull(g);
     assertEquals(c.expectedGroupSize(), g.getGroupSize());
     assertEquals(c.expectedGroupSeparator(), g.getGroupSeparator());
 
-    assertNotNull(f);
     assertEquals(c.expectedFractionalRound(), f.isRoundingEnabled());
     assertEquals(c.expectedFractionalPlaces(), f.getPlaces());
     assertEquals(c.expectedFractionalSeparator(), f.getSeparator());
@@ -67,7 +56,7 @@ public class YamlEconomyConfigTests {
                   testcur:
                     display-name-singular: Test
                 """,
-            true, 3, ",", true, 2, "."),
+            3, ",", true, 2, "."),
 
         new NumberFormatterCase(
             "grouping-override",
@@ -89,7 +78,7 @@ public class YamlEconomyConfigTests {
                         group-size: 4
                         separator: " "
                 """,
-            true, 4, " ", false, 1, "."),
+            4, " ", false, 1, "."),
 
         new NumberFormatterCase(
             "fractional-override",
@@ -112,7 +101,7 @@ public class YamlEconomyConfigTests {
                         places: 4
                         separator: "-"
                 """,
-            true, 3, ",", true, 4, "-"),
+            3, ",", true, 4, "-"),
 
         new NumberFormatterCase(
             "full-override",
@@ -138,7 +127,7 @@ public class YamlEconomyConfigTests {
                         places: 8
                         separator: ";"
                 """,
-            true, 2, "_", false, 8, ";"),
+            2, "_", false, 8, ";"),
 
         new NumberFormatterCase(
             "partial-overrides-mix",
@@ -158,7 +147,7 @@ public class YamlEconomyConfigTests {
                       grouping:
                         separator: " "
                 """,
-            true, 3, " ", true, 2, "."),
+            3, " ", true, 2, "."),
 
         new NumberFormatterCase(
             "override-group-size-only",
@@ -179,7 +168,7 @@ public class YamlEconomyConfigTests {
                       grouping:
                         group-size: 5
                 """,
-            true, 5, "|", false, 1, "."),
+            5, "|", false, 1, "."),
 
         new NumberFormatterCase(
             "no-formatter",
@@ -189,7 +178,22 @@ public class YamlEconomyConfigTests {
                   testcur:
                     display-name-singular: Test
                 """,
-            false, 0, null, false, 0, null),
+            3, ",", true, 2, "."),
+
+        new NumberFormatterCase(
+            "default-formatter-missing-keys",
+            """
+                default-currency: testcur
+                default-number-formatter:
+                  grouping:
+                    group-size: 4
+                  fractional:
+                    places: 0
+                currencies:
+                  testcur:
+                    display-name-singular: Test
+                """,
+            4, ",", true, 0, "."),
 
         new NumberFormatterCase(
             "fractional-override-places-only",
@@ -210,13 +214,12 @@ public class YamlEconomyConfigTests {
                       fractional:
                         places: 5
                 """,
-            true, 3, ",", true, 5, "."));
+            3, ",", true, 5, "."));
   }
 
   public record NumberFormatterCase(
       String name,
       String yaml,
-      boolean expectFormatterPresent,
       int expectedGroupSize,
       String expectedGroupSeparator,
       boolean expectedFractionalRound,
