@@ -13,11 +13,15 @@ public class DefaultExtensionLoader implements ExtensionLoader {
     private final DefaultExtensionJarDiscovery jarDiscovery;
     private final DefaultExtensionProviderDiscovery providerDiscovery;
 
-    public DefaultExtensionLoader(JavaPlugin plugin, ClassLoader classLoader) {
+    public DefaultExtensionLoader(
+            JavaPlugin plugin,
+            ClassLoader classLoader,
+            DefaultExtensionJarDiscovery jarDiscovery,
+            DefaultExtensionProviderDiscovery providerDiscovery) {
         this.plugin = plugin;
         this.classLoader = classLoader;
-        this.jarDiscovery = new DefaultExtensionJarDiscovery(plugin);
-        this.providerDiscovery = new DefaultExtensionProviderDiscovery(plugin);
+        this.jarDiscovery = jarDiscovery;
+        this.providerDiscovery = providerDiscovery;
     }
 
     @Override
