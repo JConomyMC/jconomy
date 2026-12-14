@@ -2,9 +2,7 @@ package org.jconomy.balances;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.Collection;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,13 +24,13 @@ import org.junit.jupiter.api.Test;
 class DefaultBalanceAccessTests {
 
     private TrackingBalanceCache cache;
-    private TrackingBalanceRepository repository;
+    private InMemoryBalanceRepository repository;
     private DefaultBalanceAccess access;
 
     @BeforeEach
     void setUp() {
         cache = new TrackingBalanceCache();
-        repository = new TrackingBalanceRepository();
+        repository = new InMemoryBalanceRepository();
         access = new DefaultBalanceAccess(cache, repository);
     }
 
@@ -646,69 +644,6 @@ class DefaultBalanceAccessTests {
         @Override
         public void removeAll(UUID accountId) {
             store.keySet().removeIf(k -> k.startsWith(accountId + ":"));
-        }
-
-        private static String key(UUID id, String world, String currency) {
-            return id + ":" + world + ":" + currency;
-        }
-    }
-
-    private static class TrackingBalanceRepository implements BalanceRepository {
-        private final Map<String, BigDecimal> store = new HashMap<>();
-        boolean getCalled = false;
-        boolean failOnAdjustAll = false;
-        Collection<BalanceAssignment> lastAssignAll = null;
-        Collection<BalanceAdjustment> lastAdjustAll = null;
-        Runnable duringAssignAll = () -> {};
-        Runnable duringAdjustAll = () -> {};
-        Runnable duringGet = () -> {};
-        boolean deleteCalled = false;
-        UUID lastDeletedId = null;
-        String lastDeletedWorld = null;
-        String lastDeletedCurrency = null;
-
-        void store(UUID accountId, String worldName, String currency, BigDecimal amount) {
-            store.put(key(accountId, worldName, currency), amount);
-        }
-
-        @Override
-        public Optional<BigDecimal> get(UUID accountId, String worldName, String currency) {
-            getCalled = true;
-            duringGet.run();
-            return Optional.ofNullable(store.get(key(accountId, worldName, currency)));
-        }
-
-        @Override
-        public void assignAll(Collection<BalanceAssignment> assignments) {
-            lastAssignAll = assignments;
-            duringAssignAll.run();
-            assignments.forEach(a -> store(a.accountId(), a.worldName(), a.currency(), a.amount()));
-        }
-
-        @Override
-        public void adjustAll(Collection<BalanceAdjustment> adjustments) {
-            if (failOnAdjustAll) throw new RuntimeException("simulated failure");
-            lastAdjustAll = adjustments;
-            duringAdjustAll.run();
-            adjustments.forEach(a ->
-                    store.merge(key(a.accountId(), a.worldName(), a.currency()), a.delta(), BigDecimal::add));
-        }
-
-        @Override
-        public void delete(UUID accountId, String worldName, String currency) {
-            deleteCalled = true;
-            lastDeletedId = accountId;
-            lastDeletedWorld = worldName;
-            lastDeletedCurrency = currency;
-            store.remove(key(accountId, worldName, currency));
-        }
-
-        void removeStoredAccount(UUID accountId) {
-            store.keySet().removeIf(k -> k.startsWith(accountId + ":"));
-        }
-
-        Optional<BigDecimal> stored(UUID accountId, String worldName, String currency) {
-            return Optional.ofNullable(store.get(key(accountId, worldName, currency)));
         }
 
         private static String key(UUID id, String world, String currency) {

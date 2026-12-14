@@ -2,9 +2,7 @@ package org.jconomy.accounts;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,13 +13,13 @@ import org.junit.jupiter.api.Test;
 class DefaultAccountAccessTests {
 
     private TrackingAccountCache cache;
-    private TrackingAccountRepository repository;
+    private InMemoryAccountRepository repository;
     private DefaultAccountAccess access;
 
     @BeforeEach
     void setUp() {
         cache = new TrackingAccountCache();
-        repository = new TrackingAccountRepository();
+        repository = new InMemoryAccountRepository();
         access = new DefaultAccountAccess(cache, repository);
     }
 
@@ -114,40 +112,5 @@ class DefaultAccountAccessTests {
         public void remove(UUID accountId) {
             store.remove(accountId);
         }
-    }
-
-    private static class TrackingAccountRepository implements AccountRepository {
-        private final Map<UUID, Account> store = new HashMap<>();
-        boolean getAccountCalled = false;
-        boolean upsertCalled = false;
-        boolean deleteAccountCalled = false;
-
-        void store(Account account) {
-            store.put(account.getAccountId(), account);
-        }
-
-        @Override
-        public Optional<Account> getAccount(UUID accountId) {
-            getAccountCalled = true;
-            return Optional.ofNullable(store.get(accountId));
-        }
-
-        @Override
-        public List<Account> getAllAccounts() {
-            return new ArrayList<>(store.values());
-        }
-
-        @Override
-        public void upsert(Account account) {
-            upsertCalled = true;
-            store.put(account.getAccountId(), account);
-        }
-
-        @Override
-        public void deleteAccount(UUID accountId) {
-            deleteAccountCalled = true;
-            store.remove(accountId);
-        }
-
     }
 }
