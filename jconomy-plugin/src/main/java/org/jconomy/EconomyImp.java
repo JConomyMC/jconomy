@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.jconomy.accounts.Account;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.economy.EconomyConfig;
+import org.jconomy.config.economy.EconomyConfig.CurrencyOptions;
 import org.jconomy.accounts.AccountAccess;
 import org.jconomy.accounts.AccountDeleter;
 import org.jconomy.presentation.CurrencyFormatter;
@@ -112,14 +113,18 @@ public class EconomyImp implements Economy {
 
     @Override
     public String defaultCurrencyNamePlural(String pluginName) {
-        var defaultCurrency = getDefaultCurrency(pluginName);
-        return config.getCurrencyOptions(defaultCurrency).getDisplayNamePlural();
+        return defaultCurrencyOptions(pluginName).getDisplayNamePlural();
     }
 
     @Override
     public String defaultCurrencyNameSingular(String pluginName) {
+        return defaultCurrencyOptions(pluginName).getDisplayNameSingular();
+    }
+
+    private CurrencyOptions defaultCurrencyOptions(String pluginName) {
         var defaultCurrency = getDefaultCurrency(pluginName);
-        return config.getCurrencyOptions(defaultCurrency).getDisplayNameSingular();
+        return config.getCurrencyOptions(defaultCurrency)
+                .orElseThrow(() -> new IllegalStateException("Default currency is not configured: " + defaultCurrency));
     }
 
     @Override

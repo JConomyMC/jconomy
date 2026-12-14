@@ -54,6 +54,26 @@ class EconomyImpTests {
                 new AccountDeleter(accountAccess, balanceAccess));
     }
 
+    // --- default currency names ---
+
+    @Test
+    void defaultCurrencyNameSingular_rejects_an_unconfigured_default_currency() {
+        when(config.getDefaultCurrency()).thenReturn("silver");
+
+        var thrown = assertThrows(IllegalStateException.class, () -> economy.defaultCurrencyNameSingular("plugin"));
+
+        assertEquals("Default currency is not configured: silver", thrown.getMessage());
+    }
+
+    @Test
+    void defaultCurrencyNamePlural_rejects_an_unconfigured_default_currency() {
+        when(config.getDefaultCurrency()).thenReturn("silver");
+
+        var thrown = assertThrows(IllegalStateException.class, () -> economy.defaultCurrencyNamePlural("plugin"));
+
+        assertEquals("Default currency is not configured: silver", thrown.getMessage());
+    }
+
     // --- getBalance ---
 
     @Test

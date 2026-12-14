@@ -75,8 +75,8 @@ class PlayerJoinListenerTests {
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(config.getDefaultWorldName()).thenReturn("world");
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "tokens"));
-        when(config.getCurrencyOptions("gold")).thenReturn(goldOptions);
-        when(config.getCurrencyOptions("tokens")).thenReturn(tokensOptions);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(goldOptions));
+        when(config.getCurrencyOptions("tokens")).thenReturn(Optional.of(tokensOptions));
 
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
 
@@ -107,7 +107,7 @@ class PlayerJoinListenerTests {
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(config.getDefaultWorldName()).thenReturn("world");
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(currencyOptions);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(currencyOptions));
 
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
@@ -137,7 +137,7 @@ class PlayerJoinListenerTests {
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(config.getDefaultWorldName()).thenReturn("world");
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(options);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
         var event = new PlayerJoinEvent(player, "");
 
         listener.cacheDefaultWorldBalance(event);
@@ -156,7 +156,7 @@ class PlayerJoinListenerTests {
 
         when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(options);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
 
         var from = locationInWorld("world");
         var to = locationInWorld("world");
@@ -182,7 +182,7 @@ class PlayerJoinListenerTests {
 
         when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(options);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
 
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
 
@@ -224,8 +224,8 @@ class PlayerJoinListenerTests {
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(config.getDefaultWorldName()).thenReturn("world");
         when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "tokens"));
-        when(config.getCurrencyOptions("gold")).thenReturn(goldOptions);
-        when(config.getCurrencyOptions("tokens")).thenReturn(tokensOptions);
+        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(goldOptions));
+        when(config.getCurrencyOptions("tokens")).thenReturn(Optional.of(tokensOptions));
 
         when(balanceAccess.get(playerId, "world", "gold")).thenThrow(new RuntimeException("balance resolution failure"));
         when(balanceAccess.get(playerId, "world", "tokens")).thenReturn(Optional.of(BigDecimal.ONE));
