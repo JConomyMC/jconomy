@@ -29,6 +29,7 @@ import org.jconomy.config.DefaultJConomyConfig;
 import org.jconomy.config.JConomyConfig;
 import org.jconomy.dependencyinjection.DefaultServiceBuilder;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
+import org.jconomy.dependencyinjection.JConomyServiceRegistrar;
 import org.jconomy.extensions.ExtensionLifecycle;
 import org.jconomy.impl.bootstrap.JConomyImplRegistrar;
 import org.incendo.cloud.paper.LegacyPaperCommandManager;
@@ -63,9 +64,8 @@ public class JConomyProviderFactory {
         JConomyImplRegistrar.registerServices(builder);
         builder.addSingleton(CacheConfig.class);
         builder.addSingleton(LruAccountCache.class);
-        builder.addSingleton(LruBalanceCache.class);
         builder.addSingleton(CachedAccountRepository.class);
-        builder.addSingleton(BalanceAccess.class, DefaultBalanceAccess.class);
+        registerBalances(builder);
         builder.addSingleton(AccountDeleter.class);
         builder.addSingleton(Economy.class, EconomyImp.class);
         builder.addSingleton(LegacyResponseMapper.class);
@@ -106,19 +106,29 @@ public class JConomyProviderFactory {
         extensionManager.configureServices(builder);
     }
 
+    static void registerBalances(JConomyServiceRegistrar builder) {
+        builder.addSingleton(LruBalanceCache.class);
+        builder.addSingleton(DefaultBalanceAccess.class);
+        builder.addSingletonFactory(BalanceAccess.class, sp -> sp.getRequiredService(DefaultBalanceAccess.class));
+    }
+
     /**
      * Registers critical infrastructure services that should not be overridable by extensions.
      * This method is called after extensions have configured their services.
      * <p>
      * Protected services:
      * <ul>
-    *   <li>{@link FlushRegistry} - Registered here after extensions to prevent override</li>
+     *   <li>{@link FlushRegistry} - Registered here after extensions to prevent override, with the balance cache registered as flushable</li>
      *   <li>{@link CacheConfig.PeriodicFlushConfig} - Configuration for periodic flushing (re-registered to ensure it's set)</li>
      * </ul>
      * </p>
      */
-    private static void registerProtectedInfrastructure(DefaultServiceBuilder builder) {
-        builder.addSingleton(FlushRegistry.class, DefaultFlushRegistry.class);
+    static void registerProtectedInfrastructure(JConomyServiceRegistrar builder) {
+        builder.addSingletonFactory(FlushRegistry.class, sp -> {
+            var registry = new DefaultFlushRegistry();
+            registry.register(sp.getRequiredService(DefaultBalanceAccess.class));
+            return registry;
+        });
         // Re-register PeriodicFlushConfig factory to ensure it's available with correct dependencies
         builder.addSingletonFactory(CacheConfig.PeriodicFlushConfig.class, sp ->
                 sp.getRequiredService(CacheConfig.class).getPeriodicFlushConfig());
