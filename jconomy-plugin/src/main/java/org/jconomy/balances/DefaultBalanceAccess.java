@@ -32,12 +32,12 @@ public class DefaultBalanceAccess implements BalanceAccess, Flushable {
         }
     }
 
-    private final BalanceCache cache;
+    private final LruBalanceCache cache;
     private final BalanceRepository repository;
     private final ConcurrentHashMap<BalanceKey, PendingBalance> pendingBalances = new ConcurrentHashMap<>();
     private final Object writeLock = new Object();
 
-    public DefaultBalanceAccess(BalanceCache cache, BalanceRepository repository) {
+    public DefaultBalanceAccess(LruBalanceCache cache, BalanceRepository repository) {
         this.cache = cache;
         this.repository = repository;
     }

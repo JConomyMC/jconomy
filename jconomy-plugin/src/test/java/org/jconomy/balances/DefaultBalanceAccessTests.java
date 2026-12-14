@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -21,15 +19,18 @@ import java.util.logging.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.jconomy.config.CacheConfig;
+import org.jconomy.config.YamlConfigFixture;
+
 class DefaultBalanceAccessTests {
 
-    private TrackingBalanceCache cache;
+    private LruBalanceCache cache;
     private InMemoryBalanceRepository repository;
     private DefaultBalanceAccess access;
 
     @BeforeEach
     void setUp() {
-        cache = new TrackingBalanceCache();
+        cache = new LruBalanceCache(new CacheConfig(YamlConfigFixture.jconomyConfig("cache: {lru-limit: 100}")));
         repository = new InMemoryBalanceRepository();
         access = new DefaultBalanceAccess(cache, repository);
     }
@@ -620,34 +621,6 @@ class DefaultBalanceAccessTests {
         LogRecord warning() {
             assertNotNull(warning);
             return warning;
-        }
-    }
-
-    private static class TrackingBalanceCache implements BalanceCache {
-        private final Map<String, BigDecimal> store = new ConcurrentHashMap<>();
-
-        @Override
-        public Optional<BigDecimal> get(UUID accountId, String worldName, String currency) {
-            return Optional.ofNullable(store.get(key(accountId, worldName, currency)));
-        }
-
-        @Override
-        public void put(UUID accountId, String worldName, String currency, BigDecimal amount) {
-            store.put(key(accountId, worldName, currency), amount);
-        }
-
-        @Override
-        public void remove(UUID accountId, String worldName, String currency) {
-            store.remove(key(accountId, worldName, currency));
-        }
-
-        @Override
-        public void removeAll(UUID accountId) {
-            store.keySet().removeIf(k -> k.startsWith(accountId + ":"));
-        }
-
-        private static String key(UUID id, String world, String currency) {
-            return id + ":" + world + ":" + currency;
         }
     }
 }

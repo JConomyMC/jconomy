@@ -2,23 +2,23 @@ package org.jconomy.accounts;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.jconomy.config.CacheConfig;
+import org.jconomy.config.YamlConfigFixture;
+
 class DefaultAccountAccessTests {
 
-    private TrackingAccountCache cache;
+    private LruAccountCache cache;
     private InMemoryAccountRepository repository;
     private DefaultAccountAccess access;
 
     @BeforeEach
     void setUp() {
-        cache = new TrackingAccountCache();
+        cache = new LruAccountCache(new CacheConfig(YamlConfigFixture.jconomyConfig("cache: {lru-limit: 100}")));
         repository = new InMemoryAccountRepository();
         access = new DefaultAccountAccess(cache, repository);
     }
@@ -94,23 +94,4 @@ class DefaultAccountAccessTests {
     }
 
     // --- fakes ---
-
-    private static class TrackingAccountCache implements AccountCache {
-        private final Map<UUID, Account> store = new HashMap<>();
-
-        @Override
-        public Optional<Account> get(UUID accountId) {
-            return Optional.ofNullable(store.get(accountId));
-        }
-
-        @Override
-        public void put(Account account) {
-            store.put(account.getAccountId(), account);
-        }
-
-        @Override
-        public void remove(UUID accountId) {
-            store.remove(accountId);
-        }
-    }
 }

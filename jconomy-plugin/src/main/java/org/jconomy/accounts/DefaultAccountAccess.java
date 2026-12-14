@@ -6,10 +6,10 @@ import java.util.UUID;
 
 public class DefaultAccountAccess implements AccountAccess {
 
-    private final AccountCache cache;
+    private final LruAccountCache cache;
     private final AccountRepository repository;
 
-    public DefaultAccountAccess(AccountCache cache, AccountRepository repository) {
+    public DefaultAccountAccess(LruAccountCache cache, AccountRepository repository) {
         this.cache = cache;
         this.repository = repository;
     }
