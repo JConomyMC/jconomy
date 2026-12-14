@@ -3,6 +3,8 @@ package org.jconomy.config;
 import java.util.List;
 import java.util.Set;
 
+import org.bukkit.configuration.MemoryConfiguration;
+
 import com.jellyrekt.storage.configuration.ConfigurationSectionProvider;
 import com.jellyrekt.storage.configuration.ConfigurationSectionStorage;
 
@@ -90,7 +92,10 @@ public class DefaultJConomyConfig extends ConfigurationSectionStorage implements
     @Override
     public JConomyConfig getSection(String path) {
         var section = getConfigurationSection();
-        return new DefaultJConomyConfig(() -> section.getConfigurationSection(path));
+        return new DefaultJConomyConfig(() -> {
+            var child = section.getConfigurationSection(path);
+            return child != null ? child : new MemoryConfiguration();
+        });
     }
 
 }
