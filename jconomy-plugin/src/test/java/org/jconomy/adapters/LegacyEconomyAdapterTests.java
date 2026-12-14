@@ -16,16 +16,14 @@ import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
 class LegacyEconomyAdapterTests {
 
     private net.milkbowl.vault2.economy.Economy modernEconomy;
-    private EconomyResponseMapper responseMapper;
     private PlayerResolver playerResolver;
     private LegacyEconomyAdapter adapter;
 
     @BeforeEach
     void setUp() {
         modernEconomy = mock(net.milkbowl.vault2.economy.Economy.class);
-        responseMapper = mock(EconomyResponseMapper.class);
         playerResolver = mock(PlayerResolver.class);
-        adapter = new LegacyEconomyAdapter(modernEconomy, responseMapper, playerResolver);
+        adapter = new LegacyEconomyAdapter(modernEconomy, new LegacyResponseMapper(), playerResolver);
     }
 
     @Test
@@ -76,14 +74,11 @@ class LegacyEconomyAdapterTests {
         var playerId = UUID.randomUUID();
         var player = offlinePlayerWithId(playerId);
         var modernResponse = new EconomyResponse(BigDecimal.TEN, BigDecimal.valueOf(60), ResponseType.SUCCESS, "");
-        var legacyResponse = new net.milkbowl.vault.economy.EconomyResponse(
-                10, 60, net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS, "");
         when(modernEconomy.deposit(null, playerId, BigDecimal.valueOf(10))).thenReturn(modernResponse);
-        when(responseMapper.getLegacyResponse(modernResponse)).thenReturn(legacyResponse);
 
         var result = adapter.depositPlayer(player, 10.0);
 
-        assertEquals(legacyResponse, result);
+        assertSuccess(result, 10, 60);
     }
 
     @Test
@@ -91,14 +86,11 @@ class LegacyEconomyAdapterTests {
         var playerId = UUID.randomUUID();
         var player = offlinePlayerWithId(playerId);
         var modernResponse = new EconomyResponse(BigDecimal.TEN, BigDecimal.valueOf(40), ResponseType.SUCCESS, "");
-        var legacyResponse = new net.milkbowl.vault.economy.EconomyResponse(
-                10, 40, net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS, "");
         when(modernEconomy.withdraw(null, playerId, BigDecimal.valueOf(10))).thenReturn(modernResponse);
-        when(responseMapper.getLegacyResponse(modernResponse)).thenReturn(legacyResponse);
 
         var result = adapter.withdrawPlayer(player, 10.0);
 
-        assertEquals(legacyResponse, result);
+        assertSuccess(result, 10, 40);
     }
 
     @Test
@@ -108,6 +100,13 @@ class LegacyEconomyAdapterTests {
         when(modernEconomy.createAccount(playerId, "Alice", true)).thenReturn(true);
 
         assertTrue(adapter.createPlayerAccount(player));
+    }
+
+    private static void assertSuccess(net.milkbowl.vault.economy.EconomyResponse response, double amount, double balance) {
+        assertEquals(amount, response.amount);
+        assertEquals(balance, response.balance);
+        assertEquals(net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS, response.type);
+        assertEquals("", response.errorMessage);
     }
 
     private static OfflinePlayer offlinePlayerWithId(UUID id) {

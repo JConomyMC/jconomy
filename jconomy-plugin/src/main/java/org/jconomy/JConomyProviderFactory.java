@@ -6,8 +6,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 
 import org.jconomy.adapters.BukkitPlayerResolver;
-import org.jconomy.adapters.DefaultResponseMapper;
-import org.jconomy.adapters.EconomyResponseMapper;
+import org.jconomy.adapters.LegacyResponseMapper;
 import org.jconomy.adapters.LegacyEconomyAdapter;
 import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.admin.AccountCommandRegistrar;
@@ -69,7 +68,7 @@ public class JConomyProviderFactory {
         builder.addSingleton(BalanceAccess.class, DefaultBalanceAccess.class);
         builder.addSingleton(AccountDeleter.class);
         builder.addSingleton(Economy.class, EconomyImp.class);
-        builder.addSingleton(EconomyResponseMapper.class, DefaultResponseMapper.class);
+        builder.addSingleton(LegacyResponseMapper.class);
         builder.addSingleton(PlayerResolver.class, BukkitPlayerResolver.class);
         builder.addSingleton(net.milkbowl.vault.economy.Economy.class, LegacyEconomyAdapter.class);
         builder.addSingletonFactory(BukkitScheduler.class, sp ->

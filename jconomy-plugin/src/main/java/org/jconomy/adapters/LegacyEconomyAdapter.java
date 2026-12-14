@@ -14,10 +14,10 @@ public class LegacyEconomyAdapter implements Economy {
             ResponseType.NOT_IMPLEMENTED, "JConomy does not support banking for Vault legacy");
 
     private final net.milkbowl.vault2.economy.Economy economy;
-    private final EconomyResponseMapper responseMapper;
+    private final LegacyResponseMapper responseMapper;
     private final PlayerResolver playerResolver;
 
-    public LegacyEconomyAdapter(net.milkbowl.vault2.economy.Economy economy, EconomyResponseMapper responseMapper,
+    public LegacyEconomyAdapter(net.milkbowl.vault2.economy.Economy economy, LegacyResponseMapper responseMapper,
             PlayerResolver playerResolver) {
         this.economy = economy;
         this.responseMapper = responseMapper;
