@@ -24,9 +24,7 @@ import org.jconomy.lifecycle.PluginShutdown;
 import org.jconomy.listeners.PlayerJoinListener;
 import org.jconomy.config.VaultLegacyAdapterConfig;
 import org.jconomy.config.migrations.*;
-import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.CacheConfig;
-import org.jconomy.storage.Flushable;
 import org.jconomy.storage.FlushRegistry;
 import org.jconomy.storage.PeriodicFlushScheduler;
 import org.jconomy.storage.SqliteMigrator;
@@ -65,8 +63,7 @@ public class JConomy extends JavaPlugin implements PluginContext {
             buildConfigMigrator().migrate(getConfig());
             saveConfig();
             services.getRequiredService(SqliteMigrator.class).migrate();
-            registerFlushables();
-            startPeriodicFlushIfEnabled();
+                startPeriodicFlushIfEnabled();
             extensionManager.notifyServicesReady(services);
             registerServices();
             registerEvents();
@@ -82,12 +79,6 @@ public class JConomy extends JavaPlugin implements PluginContext {
         return ConfigMigrator.builder("config-version")
                 .addNext(new ConfigMigrationV1())
                 .build();
-    }
-
-    private void registerFlushables() {
-        var registry = services.getRequiredService(FlushRegistry.class);
-        var balanceAccess = services.getRequiredService(BalanceAccess.class);
-        if (balanceAccess instanceof Flushable f) registry.register(f);
     }
 
     private boolean isVaultUnlockedAPILoaded() {

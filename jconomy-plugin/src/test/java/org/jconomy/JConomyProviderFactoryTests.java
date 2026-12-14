@@ -2,8 +2,18 @@ package org.jconomy;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
+import org.jconomy.balances.BalanceAccess;
+import org.jconomy.balances.BalanceRepository;
+import org.jconomy.balances.InMemoryBalanceRepository;
+import org.jconomy.config.CacheConfig;
+import org.jconomy.config.JConomyConfig;
+import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.dependencyinjection.DefaultServiceBuilder;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 import org.jconomy.storage.FlushRegistry;
@@ -58,5 +68,23 @@ class JConomyProviderFactoryTests {
         // Assert
         assertNotNull(flushRegistry, "FlushRegistry should be available to extensions");
         assertSame(mockFlushRegistry, flushRegistry);
+    }
+
+    @Test
+    void flushRegistry_flushes_pending_changes_of_the_resolved_balance_access() {
+        var balances = new InMemoryBalanceRepository();
+        var builder = new DefaultServiceBuilder();
+        builder.addSingleton(JConomyConfig.class, YamlConfigFixture.jconomyConfig("cache: {lru-limit: 100}"));
+        builder.addSingleton(CacheConfig.class);
+        builder.addSingleton(BalanceRepository.class, balances);
+        JConomyProviderFactory.registerBalances(builder);
+        JConomyProviderFactory.registerProtectedInfrastructure(builder);
+        var provider = builder.build();
+        var id = UUID.randomUUID();
+
+        provider.getRequiredService(BalanceAccess.class).set(id, "world", "gold", BigDecimal.TEN);
+        provider.getRequiredService(FlushRegistry.class).flushAll();
+
+        assertEquals(Optional.of(BigDecimal.TEN), balances.stored(id, "world", "gold"));
     }
 }
