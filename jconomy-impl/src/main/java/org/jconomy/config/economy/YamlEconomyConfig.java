@@ -23,7 +23,7 @@ public class YamlEconomyConfig implements EconomyConfig {
 
     @Override
     public NumberFormatterOptions getDefaultNumberFormatterOptions() {
-        var key = "default-number-formatter-options";
+        var key = "default-number-formatter";
         if (config.isSet(key)) {
             return new YamlNumberFormatterOptions(config.getSection(key));
         }
