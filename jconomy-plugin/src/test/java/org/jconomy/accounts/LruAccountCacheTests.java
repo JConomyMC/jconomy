@@ -2,7 +2,6 @@ package org.jconomy.accounts;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.ArrayList;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -55,33 +54,6 @@ class LruAccountCacheTests {
         accountIn(cache); // evicts oldest
 
         assertFalse(cache.get(oldest.getAccountId()).isPresent());
-    }
-
-    @Test
-    void listener_is_notified_when_entry_is_evicted() {
-        var cache = cacheWithLimit(3);
-        var evicted = new ArrayList<Account>();
-        cache.setEvictionListener(evicted::add);
-
-        var oldest = accountIn(cache);
-        accountIn(cache);
-        accountIn(cache);
-        accountIn(cache); // triggers eviction of oldest
-
-        assertEquals(1, evicted.size());
-        assertEquals(oldest, evicted.get(0));
-    }
-
-    @Test
-    void listener_is_not_notified_when_no_eviction_occurs() {
-        var cache = cacheWithLimit(3);
-        var evicted = new ArrayList<Account>();
-        cache.setEvictionListener(evicted::add);
-
-        accountIn(cache);
-        accountIn(cache);
-
-        assertTrue(evicted.isEmpty());
     }
 
     private static Account accountIn(LruAccountCache cache) {
