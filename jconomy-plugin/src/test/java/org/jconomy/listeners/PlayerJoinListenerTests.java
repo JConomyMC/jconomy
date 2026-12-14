@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Location;
@@ -20,35 +19,41 @@ import org.junit.jupiter.api.Test;
 
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.CacheConfig;
+import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.config.economy.EconomyConfig;
 
 class PlayerJoinListenerTests {
 
+    private static final String GOLD_WARMS_ON_JOIN = """
+            gold:
+              cache:
+                warm-on-join: true
+            """;
+
+    private static final String GOLD_WARMS_ON_TELEPORT = """
+            gold:
+              cache:
+                warm-on-teleport: true
+            """;
+
     private JavaPlugin plugin;
     private BalanceAccess balanceAccess;
     private CacheConfig cacheConfig;
-    private EconomyConfig config;
     private BukkitScheduler scheduler;
-    private PlayerJoinListener listener;
 
     @BeforeEach
     void setUp() {
         plugin = mock(JavaPlugin.class);
         balanceAccess = mock(BalanceAccess.class);
         cacheConfig = mock(CacheConfig.class);
-        config = mock(EconomyConfig.class);
         scheduler = mock(BukkitScheduler.class);
-        listener = new PlayerJoinListener(plugin, balanceAccess, cacheConfig, config, scheduler);
     }
 
     @Test
     void cacheDefaultWorldBalance_does_not_warm_when_global_toggle_disabled() {
-        var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var event = new PlayerJoinEvent(player, "");
-
+        var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
+        var event = new PlayerJoinEvent(playerInWorld(UUID.randomUUID(), "world"), "");
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(false);
-        when(config.getDefaultWorldName()).thenReturn("world");
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -58,33 +63,19 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheDefaultWorldBalance_warms_only_currencies_enabled_for_join() {
+        var listener = listenerWithCurrencies("""
+                gold:
+                  cache:
+                    warm-on-join: true
+                tokens:
+                  cache:
+                    warm-on-join: false
+                """);
         var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var event = new PlayerJoinEvent(player, "");
-
-        var goldOptions = mock(EconomyConfig.CurrencyOptions.class);
-        var goldCacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(goldOptions.getCacheOptions()).thenReturn(goldCacheOptions);
-        when(goldCacheOptions.isWarmOnJoinEnabled()).thenReturn(true);
-
-        var tokensOptions = mock(EconomyConfig.CurrencyOptions.class);
-        var tokensCacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(tokensOptions.getCacheOptions()).thenReturn(tokensCacheOptions);
-        when(tokensCacheOptions.isWarmOnJoinEnabled()).thenReturn(false);
-
+        var event = new PlayerJoinEvent(playerInWorld(playerId, "world"), "");
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
-        when(config.getDefaultWorldName()).thenReturn("world");
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "tokens"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(goldOptions));
-        when(config.getCurrencyOptions("tokens")).thenReturn(Optional.of(tokensOptions));
-
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
-
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(1);
-            task.run();
-            return null;
-        }).when(scheduler).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+        runScheduledTasksImmediately();
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -95,28 +86,13 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheDefaultWorldBalance_warms_default_and_joined_world_for_enabled_currency() {
+        var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
         var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "nether");
-        var event = new PlayerJoinEvent(player, "");
-
-        var currencyOptions = mock(EconomyConfig.CurrencyOptions.class);
-        var cacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(currencyOptions.getCacheOptions()).thenReturn(cacheOptions);
-        when(cacheOptions.isWarmOnJoinEnabled()).thenReturn(true);
-
+        var event = new PlayerJoinEvent(playerInWorld(playerId, "nether"), "");
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
-        when(config.getDefaultWorldName()).thenReturn("world");
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(currencyOptions));
-
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
-
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(1);
-            task.run();
-            return null;
-        }).when(scheduler).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+        runScheduledTasksImmediately();
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -127,18 +103,9 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheDefaultWorldBalance_schedules_async_task_via_injected_scheduler() {
-        var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var options = mock(EconomyConfig.CurrencyOptions.class);
-        var cacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(options.getCacheOptions()).thenReturn(cacheOptions);
-        when(cacheOptions.isWarmOnJoinEnabled()).thenReturn(true);
-
+        var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
+        var event = new PlayerJoinEvent(playerInWorld(UUID.randomUUID(), "world"), "");
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
-        when(config.getDefaultWorldName()).thenReturn("world");
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
-        var event = new PlayerJoinEvent(player, "");
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -147,23 +114,9 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheJoinedWorldBalance_does_not_warm_for_same_world_teleport() {
-        var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var options = mock(EconomyConfig.CurrencyOptions.class);
-        var cacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(options.getCacheOptions()).thenReturn(cacheOptions);
-        when(cacheOptions.isWarmOnTeleportEnabled()).thenReturn(true);
-
+        var listener = listenerWithCurrencies(GOLD_WARMS_ON_TELEPORT);
+        var event = teleport(playerInWorld(UUID.randomUUID(), "world"), "world", "world");
         when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
-
-        var from = locationInWorld("world");
-        var to = locationInWorld("world");
-        var event = mock(PlayerTeleportEvent.class);
-        when(event.getPlayer()).thenReturn(player);
-        when(event.getFrom()).thenReturn(from);
-        when(event.getTo()).thenReturn(to);
 
         listener.cacheJoinedWorldBalance(event);
 
@@ -173,31 +126,12 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheJoinedWorldBalance_warms_for_cross_world_teleport() {
+        var listener = listenerWithCurrencies(GOLD_WARMS_ON_TELEPORT);
         var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var options = mock(EconomyConfig.CurrencyOptions.class);
-        var cacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(options.getCacheOptions()).thenReturn(cacheOptions);
-        when(cacheOptions.isWarmOnTeleportEnabled()).thenReturn(true);
-
+        var event = teleport(playerInWorld(playerId, "world"), "world", "nether");
         when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(options));
-
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
-
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(1);
-            task.run();
-            return null;
-        }).when(scheduler).runTaskAsynchronously(eq(plugin), any(Runnable.class));
-
-        var from = locationInWorld("world");
-        var to = locationInWorld("nether");
-        var event = mock(PlayerTeleportEvent.class);
-        when(event.getPlayer()).thenReturn(player);
-        when(event.getFrom()).thenReturn(from);
-        when(event.getTo()).thenReturn(to);
+        runScheduledTasksImmediately();
 
         listener.cacheJoinedWorldBalance(event);
 
@@ -207,34 +141,20 @@ class PlayerJoinListenerTests {
 
     @Test
     void cacheDefaultWorldBalance_continues_when_balance_resolution_fails_for_one_currency() {
+        var listener = listenerWithCurrencies("""
+                gold:
+                  cache:
+                    warm-on-join: true
+                tokens:
+                  cache:
+                    warm-on-join: true
+                """);
         var playerId = UUID.randomUUID();
-        var player = playerInWorld(playerId, "world");
-        var event = new PlayerJoinEvent(player, "");
-
-        var goldOptions = mock(EconomyConfig.CurrencyOptions.class);
-        var goldCacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(goldOptions.getCacheOptions()).thenReturn(goldCacheOptions);
-        when(goldCacheOptions.isWarmOnJoinEnabled()).thenReturn(true);
-
-        var tokensOptions = mock(EconomyConfig.CurrencyOptions.class);
-        var tokensCacheOptions = mock(EconomyConfig.CurrencyOptions.CurrencyCacheOptions.class);
-        when(tokensOptions.getCacheOptions()).thenReturn(tokensCacheOptions);
-        when(tokensCacheOptions.isWarmOnJoinEnabled()).thenReturn(true);
-
+        var event = new PlayerJoinEvent(playerInWorld(playerId, "world"), "");
         when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
-        when(config.getDefaultWorldName()).thenReturn("world");
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "tokens"));
-        when(config.getCurrencyOptions("gold")).thenReturn(Optional.of(goldOptions));
-        when(config.getCurrencyOptions("tokens")).thenReturn(Optional.of(tokensOptions));
-
         when(balanceAccess.get(playerId, "world", "gold")).thenThrow(new RuntimeException("balance resolution failure"));
         when(balanceAccess.get(playerId, "world", "tokens")).thenReturn(Optional.of(BigDecimal.ONE));
-
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(1);
-            task.run();
-            return null;
-        }).when(scheduler).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+        runScheduledTasksImmediately();
 
         assertDoesNotThrow(() -> listener.cacheDefaultWorldBalance(event));
 
@@ -245,11 +165,35 @@ class PlayerJoinListenerTests {
 
     // --- Helpers ---
 
+    private PlayerJoinListener listenerWithCurrencies(String currenciesYaml) {
+        EconomyConfig config = YamlConfigFixture.economyConfig("""
+                default-currency: gold
+                default-world-name: world
+                currencies:
+                %s""".formatted(currenciesYaml.indent(2)));
+        return new PlayerJoinListener(plugin, balanceAccess, cacheConfig, config, scheduler);
+    }
+
+    private void runScheduledTasksImmediately() {
+        doAnswer(invocation -> {
+            Runnable task = invocation.getArgument(1);
+            task.run();
+            return null;
+        }).when(scheduler).runTaskAsynchronously(eq(plugin), any(Runnable.class));
+    }
+
+    private static PlayerTeleportEvent teleport(Player player, String fromWorld, String toWorld) {
+        var from = locationInWorld(fromWorld);
+        var to = locationInWorld(toWorld);
+        var event = mock(PlayerTeleportEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        when(event.getFrom()).thenReturn(from);
+        when(event.getTo()).thenReturn(to);
+        return event;
+    }
+
     private static Player playerInWorld(UUID id, String worldName) {
-        var world = mock(World.class);
-        when(world.getName()).thenReturn(worldName);
-        var location = mock(Location.class);
-        when(location.getWorld()).thenReturn(world);
+        var location = locationInWorld(worldName);
         var player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(id);
         when(player.getLocation()).thenReturn(location);

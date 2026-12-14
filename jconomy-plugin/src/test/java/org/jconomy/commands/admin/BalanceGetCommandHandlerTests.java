@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.OfflinePlayer;
@@ -17,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.adapters.PlayerResolver;
+import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.config.economy.EconomyConfig;
 
 class BalanceGetCommandHandlerTests {
@@ -32,13 +32,16 @@ class BalanceGetCommandHandlerTests {
     @SuppressWarnings("unchecked")
     void setUp() {
         balanceAccess = mock(BalanceAccess.class);
-        economyConfig = mock(EconomyConfig.class);
+        economyConfig = YamlConfigFixture.economyConfig("""
+                default-world-name: world
+                currencies:
+                  gold:
+                    display-name-singular: Gold
+                """);
         playerResolver = mock(PlayerResolver.class);
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        when(economyConfig.getDefaultWorldName()).thenReturn("world");
-        when(economyConfig.getAllCurrencyNames()).thenReturn(Set.of("gold"));
         handler = new BalanceGetCommandHandler(balanceAccess, economyConfig, playerResolver);
     }
 

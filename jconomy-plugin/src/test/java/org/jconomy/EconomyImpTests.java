@@ -23,7 +23,7 @@ import org.jconomy.accounts.Account;
 import org.jconomy.accounts.AccountAccess;
 import org.jconomy.accounts.AccountDeleter;
 import org.jconomy.balances.BalanceAccess;
-import org.jconomy.config.economy.EconomyConfig;
+import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.presentation.CurrencyFormatter;
 
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
@@ -34,7 +34,6 @@ class EconomyImpTests {
     private Logger logger;
     private CapturingLogHandler logHandler;
     private CurrencyFormatter currencyFormatter;
-    private EconomyConfig config;
     private AccountAccess accountAccess;
     private BalanceAccess balanceAccess;
     private EconomyImp economy;
@@ -47,18 +46,29 @@ class EconomyImpTests {
         logHandler = new CapturingLogHandler();
         logger.addHandler(logHandler);
         currencyFormatter = mock(CurrencyFormatter.class);
-        config = mock(EconomyConfig.class);
         accountAccess = mock(AccountAccess.class);
         balanceAccess = mock(BalanceAccess.class);
-        economy = new EconomyImp(pluginContext, logger, currencyFormatter, config, accountAccess, balanceAccess,
-                new AccountDeleter(accountAccess, balanceAccess));
+        economy = economyWithConfig("""
+                default-currency: gold
+                default-world-name: default
+                currencies:
+                  gold:
+                    display-name-singular: Gold
+                  silver:
+                    display-name-singular: Silver
+                """);
+    }
+
+    private EconomyImp economyWithConfig(String yaml) {
+        return new EconomyImp(pluginContext, logger, currencyFormatter, YamlConfigFixture.economyConfig(yaml),
+                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess));
     }
 
     // --- default currency names ---
 
     @Test
     void defaultCurrencyNameSingular_rejects_an_unconfigured_default_currency() {
-        when(config.getDefaultCurrency()).thenReturn("silver");
+        var economy = economyWithUnconfiguredDefaultCurrency();
 
         var thrown = assertThrows(IllegalStateException.class, () -> economy.defaultCurrencyNameSingular("plugin"));
 
@@ -67,11 +77,20 @@ class EconomyImpTests {
 
     @Test
     void defaultCurrencyNamePlural_rejects_an_unconfigured_default_currency() {
-        when(config.getDefaultCurrency()).thenReturn("silver");
+        var economy = economyWithUnconfiguredDefaultCurrency();
 
         var thrown = assertThrows(IllegalStateException.class, () -> economy.defaultCurrencyNamePlural("plugin"));
 
         assertEquals("Default currency is not configured: silver", thrown.getMessage());
+    }
+
+    private EconomyImp economyWithUnconfiguredDefaultCurrency() {
+        return economyWithConfig("""
+                default-currency: silver
+                currencies:
+                  gold:
+                    display-name-singular: Gold
+                """);
     }
 
     // --- getBalance ---
@@ -94,7 +113,6 @@ class EconomyImpTests {
     @Test
     void getBalance_uses_default_world_when_world_is_null() {
         var id = UUID.randomUUID();
-        when(config.getDefaultWorldName()).thenReturn("default");
         when(balanceAccess.get(id, "default", "gold")).thenReturn(Optional.empty());
 
         economy.getBalance("plugin", id, null, "gold");
@@ -105,7 +123,6 @@ class EconomyImpTests {
     @Test
     void getBalance_uses_default_currency_when_currency_is_null() {
         var id = UUID.randomUUID();
-        when(config.getDefaultCurrency()).thenReturn("gold");
         when(balanceAccess.get(id, "world", "gold")).thenReturn(Optional.empty());
 
         economy.getBalance("plugin", id, "world", null);
@@ -186,7 +203,6 @@ class EconomyImpTests {
     void set_response_balance_reflects_new_balance_when_currency_is_null() {
         var id = UUID.randomUUID();
         when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
-        when(config.getDefaultCurrency()).thenReturn("gold");
         when(balanceAccess.set(id, "world", "gold", BigDecimal.valueOf(250))).thenReturn(BigDecimal.valueOf(250));
 
         var response = economy.set("plugin", id, "world", null, BigDecimal.valueOf(250));
@@ -213,8 +229,6 @@ class EconomyImpTests {
     @Test
     void deposit_uses_default_world_and_currency_when_null() {
         var id = UUID.randomUUID();
-        when(config.getDefaultWorldName()).thenReturn("default");
-        when(config.getDefaultCurrency()).thenReturn("gold");
         when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
         when(balanceAccess.adjust(id, "default", "gold", BigDecimal.valueOf(50))).thenReturn(BigDecimal.valueOf(50));
 
@@ -352,26 +366,19 @@ class EconomyImpTests {
 
     @Test
     void hasCurrency_matches_equal_name_from_different_instance() {
-        var configured = "coins";
-        var requested = new String("coins");
-        assertNotSame(configured, requested);
-        when(config.getAllCurrencyNames()).thenReturn(Set.of(configured));
+        var requested = new String("gold");
 
         assertTrue(economy.hasCurrency(requested));
     }
 
     @Test
     void hasCurrency_returns_false_for_unknown_currency() {
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("coins"));
-
         assertFalse(economy.hasCurrency("gems"));
     }
 
     @Test
     void hasCurrency_is_case_sensitive() {
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("coins"));
-
-        assertFalse(economy.hasCurrency("Coins"));
+        assertFalse(economy.hasCurrency("Gold"));
     }
 
     // --- createAccount ---
@@ -498,28 +505,24 @@ class EconomyImpTests {
 
     @Test
     void currencies_delegates_to_config() {
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "silver"));
 
         assertEquals(Set.of("gold", "silver"), economy.currencies());
     }
 
     @Test
     void getDefaultCurrency_delegates_to_config() {
-        when(config.getDefaultCurrency()).thenReturn("gold");
 
         assertEquals("gold", economy.getDefaultCurrency("plugin"));
     }
 
     @Test
     void accountSupportsCurrency_returns_true_for_known_currency() {
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "silver"));
 
         assertTrue(economy.accountSupportsCurrency("plugin", UUID.randomUUID(), "gold", "world"));
     }
 
     @Test
     void accountSupportsCurrency_returns_false_for_unknown_currency() {
-        when(config.getAllCurrencyNames()).thenReturn(Set.of("gold", "silver"));
 
         assertFalse(economy.accountSupportsCurrency("plugin", UUID.randomUUID(), "diamonds", "world"));
     }
