@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -12,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
 import org.jconomy.config.CacheConfig;
+import org.jconomy.config.YamlConfigFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,11 +29,9 @@ class PeriodicFlushSchedulerTests {
         plugin = mock(JavaPlugin.class);
         scheduler = mock(BukkitScheduler.class);
         registry = mock(FlushRegistry.class);
-        periodicFlushConfig = mock(CacheConfig.PeriodicFlushConfig.class);
+        periodicFlushConfig = periodicFlushConfig(10);
         task = mock(BukkitTask.class);
 
-        when(periodicFlushConfig.getIntervalTicks()).thenReturn(1200);
-        when(periodicFlushConfig.getShutdownTimeout()).thenReturn(Duration.ofSeconds(10));
         when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
     }
 
@@ -138,7 +136,7 @@ class PeriodicFlushSchedulerTests {
 
     @Test
     void stopAndAwaitIdle_returns_not_idle_when_flush_still_running_at_timeout() {
-        when(periodicFlushConfig.getShutdownTimeout()).thenReturn(Duration.ZERO);
+        periodicFlushConfig = periodicFlushConfig(0);
         var timerBody = ArgumentCaptor.forClass(Runnable.class);
         when(scheduler.runTaskTimer(eq(plugin), timerBody.capture(), anyLong(), anyLong())).thenReturn(task);
         when(scheduler.runTaskAsynchronously(eq(plugin), any(Runnable.class))).thenReturn(task);
@@ -213,5 +211,15 @@ class PeriodicFlushSchedulerTests {
         var thrown = assertThrows(IllegalStateException.class, flushScheduler::stopAndAwaitIdle);
 
         assertSame(failure, thrown.getCause());
+    }
+
+    private static CacheConfig.PeriodicFlushConfig periodicFlushConfig(int shutdownTimeoutSeconds) {
+        var config = YamlConfigFixture.jconomyConfig("""
+                cache:
+                  periodic-flush:
+                    interval-ticks: 1200
+                    shutdown-timeout-seconds: %d
+                """.formatted(shutdownTimeoutSeconds));
+        return new CacheConfig(config).getPeriodicFlushConfig();
     }
 }

@@ -29,7 +29,6 @@ import org.jconomy.balances.BalanceCache;
 import org.jconomy.balances.DefaultBalanceAccess;
 import org.jconomy.balances.LruBalanceCache;
 import org.jconomy.config.CacheConfig;
-import org.jconomy.config.DefaultCacheConfig;
 import org.jconomy.config.DefaultJConomyConfig;
 import org.jconomy.config.JConomyConfig;
 import org.jconomy.dependencyinjection.DefaultServiceBuilder;
@@ -66,7 +65,7 @@ public class JConomyProviderFactory {
         builder.addSingleton(PluginContext.class, pluginContext);
         builder.addSingleton(Logger.class, plugin.getLogger());
         JConomyImplRegistrar.registerServices(builder);
-        builder.addSingleton(CacheConfig.class, DefaultCacheConfig.class);
+        builder.addSingleton(CacheConfig.class);
         builder.addSingleton(AccountCache.class, LruAccountCache.class);
         builder.addSingleton(BalanceCache.class, LruBalanceCache.class);
         builder.addSingleton(AccountAccess.class, DefaultAccountAccess.class);
