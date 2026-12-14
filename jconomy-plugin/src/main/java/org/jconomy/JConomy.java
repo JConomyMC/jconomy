@@ -18,9 +18,8 @@ import org.jconomy.commands.transfer.TransferPlanStore;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 import org.jconomy.extensions.DefaultExtensionJarDiscovery;
 import org.jconomy.extensions.DefaultExtensionLoader;
-import org.jconomy.extensions.DefaultExtensionManager;
 import org.jconomy.extensions.DefaultExtensionProviderDiscovery;
-import org.jconomy.extensions.ExtensionManager;
+import org.jconomy.extensions.ExtensionLifecycle;
 import org.jconomy.lifecycle.PluginShutdown;
 import org.jconomy.listeners.PlayerJoinListener;
 import org.jconomy.config.VaultLegacyAdapterConfig;
@@ -38,15 +37,15 @@ import net.milkbowl.vault2.economy.Economy;
 
 public class JConomy extends JavaPlugin implements PluginContext {
     public static final int CONFIG_VERSION = 1;
-    private final ExtensionManager extensionManager = createExtensionManager();
+    private final ExtensionLifecycle extensionManager = createExtensionManager();
 
     private JConomyServiceProvider services;
     private PeriodicFlushScheduler periodicFlushScheduler;
 
-    private ExtensionManager createExtensionManager() {
+    private ExtensionLifecycle createExtensionManager() {
         var loader = new DefaultExtensionLoader(this, getClassLoader(),
                 new DefaultExtensionJarDiscovery(this), new DefaultExtensionProviderDiscovery(this));
-        return new DefaultExtensionManager(loader, getLogger());
+        return new ExtensionLifecycle(loader, getLogger());
     }
 
     @Override

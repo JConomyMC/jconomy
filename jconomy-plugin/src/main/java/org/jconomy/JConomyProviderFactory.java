@@ -29,7 +29,7 @@ import org.jconomy.config.DefaultJConomyConfig;
 import org.jconomy.config.JConomyConfig;
 import org.jconomy.dependencyinjection.DefaultServiceBuilder;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
-import org.jconomy.extensions.ExtensionManager;
+import org.jconomy.extensions.ExtensionLifecycle;
 import org.jconomy.impl.bootstrap.JConomyImplRegistrar;
 import org.incendo.cloud.paper.LegacyPaperCommandManager;
 import org.jconomy.listeners.PlayerJoinListener;
@@ -45,7 +45,7 @@ import net.milkbowl.vault2.economy.Economy;
 public class JConomyProviderFactory {
 
     public static JConomyServiceProvider buildServiceProvider(
-            JavaPlugin plugin, PluginContext pluginContext, ExtensionManager extensionManager) {
+            JavaPlugin plugin, PluginContext pluginContext, ExtensionLifecycle extensionManager) {
         var builder = new DefaultServiceBuilder();
         registerServices(builder, plugin, pluginContext, extensionManager);
         // Re-register protected infrastructure after extensions have configured their services.
@@ -56,7 +56,7 @@ public class JConomyProviderFactory {
 
     private static void registerServices(
             DefaultServiceBuilder builder,
-            JavaPlugin plugin, PluginContext pluginContext, ExtensionManager extensionManager) {
+            JavaPlugin plugin, PluginContext pluginContext, ExtensionLifecycle extensionManager) {
         builder.addSingleton(JavaPlugin.class, plugin);
         builder.addSingleton(PluginContext.class, pluginContext);
         builder.addSingleton(Logger.class, plugin.getLogger());
