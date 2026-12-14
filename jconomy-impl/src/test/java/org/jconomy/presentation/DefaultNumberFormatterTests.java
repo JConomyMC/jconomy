@@ -2,47 +2,17 @@ package org.jconomy.presentation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
-import java.util.Optional;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import org.jconomy.config.economy.EconomyConfig;
-import org.jconomy.config.economy.EconomyConfig.CurrencyOptions;
-import org.jconomy.config.economy.EconomyConfig.NumberFormatterOptions;
-import org.jconomy.config.economy.EconomyConfig.NumberFormatterOptions.FractionalOptions;
-import org.jconomy.config.economy.EconomyConfig.NumberFormatterOptions.GroupingOptions;
+import org.jconomy.config.YamlConfigFixture;
 
 public class DefaultNumberFormatterTests {
-
-    private EconomyConfig mockConfig;
-    private NumberFormatterOptions mockNumberFormatterOptions;
-    private GroupingOptions mockGrouping;
-    private FractionalOptions mockFractional;
-    private DefaultNumberFormatter formatter;
-    private CurrencyOptions mockCurrencyOptions;
-
-    @BeforeEach
-    void setup() {
-        mockConfig = mock(EconomyConfig.class);
-        mockNumberFormatterOptions = mock(NumberFormatterOptions.class);
-        mockGrouping = mock(GroupingOptions.class);
-        mockFractional = mock(FractionalOptions.class);
-        mockCurrencyOptions = mock(CurrencyOptions.class);
-
-        when(mockNumberFormatterOptions.getGroupingOptions()).thenReturn(mockGrouping);
-        when(mockNumberFormatterOptions.getFractionalOptions()).thenReturn(mockFractional);
-        when(mockCurrencyOptions.getNumberFormatterOptions()).thenReturn(mockNumberFormatterOptions);
-        when(mockConfig.getCurrencyOptions(anyString())).thenReturn(Optional.of(mockCurrencyOptions));
-
-        formatter = new DefaultNumberFormatter(mockConfig);
-    }
 
     record TestCase(
             BigDecimal input,
@@ -75,11 +45,7 @@ public class DefaultNumberFormatterTests {
     @ParameterizedTest
     @MethodSource("numberFormattingCases")
     void testNumberFormatting(TestCase tc) {
-        when(mockGrouping.getGroupSize()).thenReturn(tc.groupSize);
-        when(mockGrouping.getGroupSeparator()).thenReturn(tc.groupSeparator);
-        when(mockFractional.getPlaces()).thenReturn(tc.decimalPlaces);
-        when(mockFractional.isRoundingEnabled()).thenReturn(tc.rounding);
-        when(mockFractional.getSeparator()).thenReturn(tc.decimalSeparator);
+        var formatter = formatterFor(tc);
 
         NumberFormatResult result = formatter.format(tc.input, "gold");
 
@@ -90,11 +56,28 @@ public class DefaultNumberFormatterTests {
 
     @Test
     void format_rejects_an_unconfigured_currency() {
-        when(mockConfig.getCurrencyOptions("silver")).thenReturn(Optional.empty());
+        var formatter = formatterFor(numberFormattingCases().findFirst().orElseThrow());
 
-        var thrown = assertThrows(IllegalArgumentException.class,
-                () -> formatter.format(BigDecimal.ONE, "silver"));
+        var thrown = assertThrows(IllegalArgumentException.class, () -> formatter.format(BigDecimal.ONE, "silver"));
 
         assertEquals("Unknown currency: silver", thrown.getMessage());
+    }
+
+    private static DefaultNumberFormatter formatterFor(TestCase tc) {
+        var config = YamlConfigFixture.economyConfig("""
+                default-currency: gold
+                currencies:
+                  gold:
+                    display-name-singular: Gold
+                    number-formatter:
+                      grouping:
+                        group-size: %d
+                        separator: '%s'
+                      fractional:
+                        places: %d
+                        round: %b
+                        separator: '%s'
+                """.formatted(tc.groupSize, tc.groupSeparator, tc.decimalPlaces, tc.rounding, tc.decimalSeparator));
+        return new DefaultNumberFormatter(config);
     }
 }
