@@ -11,9 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import org.jconomy.config.economy.YamlEconomyConfig;
-import com.jellyrekt.storage.configuration.file.yaml.StringYamlConfigurationProvider;
-
 public class YamlEconomyConfigTests {
 
   private static final String TEST_CURRENCY = "testcur";
@@ -21,7 +18,7 @@ public class YamlEconomyConfigTests {
   @ParameterizedTest(name = "{0}")
   @MethodSource("groupingAndFractionalCases")
   void groupingAndFractional_matrix(NumberFormatterCase c) {
-    var config = getStringYamlJConomyConfig(c.yaml());
+    var config = YamlConfigFixture.economyConfig(c.yaml());
     var currency = config.getCurrencyOptions(TEST_CURRENCY).orElseThrow();
 
     assertNotNull(currency, "Expected currency node to exist");
@@ -229,7 +226,7 @@ public class YamlEconomyConfigTests {
 
   @Test
   void currencyCacheOptions_use_smart_defaults_based_on_default_currency() {
-    var config = getStringYamlJConomyConfig(
+    var config = YamlConfigFixture.economyConfig(
         """
             default-currency: gold
             currencies:
@@ -254,7 +251,7 @@ public class YamlEconomyConfigTests {
 
   @Test
   void currencyCacheOptions_read_explicit_overrides() {
-    var config = getStringYamlJConomyConfig(
+    var config = YamlConfigFixture.economyConfig(
         """
             default-currency: gold
             currencies:
@@ -285,7 +282,7 @@ public class YamlEconomyConfigTests {
 
   @Test
   void getCurrencyOptions_is_empty_for_an_unconfigured_currency() {
-    var config = getStringYamlJConomyConfig(
+    var config = YamlConfigFixture.economyConfig(
         """
             default-currency: gold
             currencies:
@@ -294,12 +291,5 @@ public class YamlEconomyConfigTests {
             """);
 
     assertTrue(config.getCurrencyOptions("silver").isEmpty());
-  }
-
-  YamlEconomyConfig getStringYamlJConomyConfig(String yaml) {
-    var yamlConfigProvider = new StringYamlConfigurationProvider(yaml);
-    var jconomyConfig = new DefaultJConomyConfig(() -> yamlConfigProvider.getFileConfiguration());
-    var config = new YamlEconomyConfig(jconomyConfig);
-    return config;
   }
 }
