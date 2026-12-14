@@ -7,12 +7,18 @@ import org.jconomy.dependencyinjection.JConomyServiceRegistrar;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 
 public class DefaultExtensionManager implements ExtensionManager {
-    private final Set<LoadedExtension> loadedExtensions;
+    private final ExtensionLoader loader;
     private final Logger logger;
+    private Set<LoadedExtension> loadedExtensions = Set.of();
 
     public DefaultExtensionManager(ExtensionLoader loader, Logger logger) {
-        loadedExtensions = loader.load();
+        this.loader = loader;
         this.logger = logger;
+    }
+
+    @Override
+    public void load() {
+        loadedExtensions = loader.load();
     }
 
     @Override

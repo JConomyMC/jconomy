@@ -1,8 +1,10 @@
 package org.jconomy.extensions;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,21 @@ import org.jconomy.dependencyinjection.JConomyServiceRegistrar;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 
 class DefaultExtensionManagerTests {
+
+    @Test
+    void extensions_are_loaded_only_when_load_is_called() {
+        var loads = new AtomicInteger();
+        ExtensionLoader loader = () -> {
+            loads.incrementAndGet();
+            return Set.of();
+        };
+
+        var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        assertEquals(0, loads.get());
+
+        manager.load();
+        assertEquals(1, loads.get());
+    }
 
     @Test
     void notifyServicesReady_calls_onServicesReady_on_each_extension() {
@@ -25,6 +42,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension2, classLoader2));
 
         var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        manager.load();
         var provider = mock(JConomyServiceProvider.class);
 
         manager.notifyServicesReady(provider);
@@ -41,6 +59,7 @@ class DefaultExtensionManagerTests {
         ExtensionLoader loader = () -> Set.of(new LoadedExtension(extension1, classLoader1));
 
         var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        manager.load();
         var builder = mock(JConomyServiceRegistrar.class);
 
         manager.configureServices(builder);
@@ -59,6 +78,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension2, sharedClassLoader));
 
         var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        manager.load();
 
         manager.close();
 
@@ -81,6 +101,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension2, healthyClassLoader));
 
         var manager = new DefaultExtensionManager(loader, logger);
+        manager.load();
 
         manager.close();
 

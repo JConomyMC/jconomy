@@ -5,6 +5,8 @@ import org.jconomy.dependencyinjection.JConomyServiceProvider;
 
 public interface ExtensionManager {
 
+    void load();
+
     void configureServices(JConomyServiceRegistrar registrar);
 
     void notifyServicesReady(JConomyServiceProvider provider);
