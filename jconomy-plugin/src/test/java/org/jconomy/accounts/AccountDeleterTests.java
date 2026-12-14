@@ -15,28 +15,29 @@ import org.jconomy.balances.BalanceAccess;
 
 class AccountDeleterTests {
 
-    private AccountAccess accountAccess;
+    private InMemoryAccountRepository accounts;
     private BalanceAccess balanceAccess;
     private AccountDeleter deleter;
 
     @BeforeEach
     void setUp() {
-        accountAccess = mock(AccountAccess.class);
+        accounts = new InMemoryAccountRepository();
         balanceAccess = mock(BalanceAccess.class);
-        deleter = new AccountDeleter(accountAccess, balanceAccess);
+        deleter = new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess);
     }
 
     @Test
     void delete_deletes_account_as_durable_deletion_of_its_balances() {
         var id = UUID.randomUUID();
+        accounts.store(new Account(id, "Alice"));
         var durableDeletion = ArgumentCaptor.forClass(Runnable.class);
 
         deleter.delete(id);
 
         verify(balanceAccess).deleteByAccount(eq(id), durableDeletion.capture());
-        verify(accountAccess, never()).deleteAccount(any());
+        assertTrue(accounts.getAccount(id).isPresent());
         durableDeletion.getValue().run();
-        verify(accountAccess).deleteAccount(id);
+        assertTrue(accounts.getAccount(id).isEmpty());
     }
 
     @Test

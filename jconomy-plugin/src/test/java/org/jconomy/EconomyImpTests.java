@@ -20,8 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import org.jconomy.accounts.Account;
-import org.jconomy.accounts.AccountAccess;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.CachedAccountRepository;
+import org.jconomy.accounts.CachedAccountRepositoryFixture;
+import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.presentation.CurrencyFormatter;
@@ -34,7 +36,8 @@ class EconomyImpTests {
     private Logger logger;
     private CapturingLogHandler logHandler;
     private CurrencyFormatter currencyFormatter;
-    private AccountAccess accountAccess;
+    private InMemoryAccountRepository accounts;
+    private CachedAccountRepository accountAccess;
     private BalanceAccess balanceAccess;
     private EconomyImp economy;
 
@@ -46,7 +49,8 @@ class EconomyImpTests {
         logHandler = new CapturingLogHandler();
         logger.addHandler(logHandler);
         currencyFormatter = mock(CurrencyFormatter.class);
-        accountAccess = mock(AccountAccess.class);
+        accounts = new InMemoryAccountRepository();
+        accountAccess = CachedAccountRepositoryFixture.over(accounts);
         balanceAccess = mock(BalanceAccess.class);
         economy = economyWithConfig("""
                 default-currency: gold
@@ -135,7 +139,7 @@ class EconomyImpTests {
     @Test
     void set_assigns_balance_and_returns_success() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.set(id, "world", "gold", BigDecimal.valueOf(500))).thenReturn(BigDecimal.valueOf(500));
 
         var response = economy.set("plugin", id, "world", "gold", BigDecimal.valueOf(500));
@@ -148,7 +152,6 @@ class EconomyImpTests {
     @Test
     void set_returns_failure_with_current_balance_when_account_not_found() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
         when(balanceAccess.get(id, "world", "gold")).thenReturn(Optional.empty());
 
         var response = economy.set("plugin", id, "world", "gold", BigDecimal.valueOf(100));
@@ -161,7 +164,7 @@ class EconomyImpTests {
     @Test
     void set_returns_failure_with_current_balance_when_set_throws() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.get(id, "world", "gold")).thenReturn(Optional.of(BigDecimal.valueOf(100)));
         when(balanceAccess.set(any(), any(), any(), any())).thenThrow(new RuntimeException("storage down"));
 
@@ -176,7 +179,7 @@ class EconomyImpTests {
     void set_logs_warning_with_exception_when_set_throws() {
         var id = UUID.randomUUID();
         var failure = new RuntimeException("storage down");
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.set(any(), any(), any(), any())).thenThrow(failure);
 
         economy.set("plugin", id, "world", "gold", BigDecimal.valueOf(500));
@@ -189,7 +192,7 @@ class EconomyImpTests {
     @Test
     void set_returns_failure_with_unknown_balance_when_balance_read_throws() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.get(id, "world", "gold")).thenThrow(new RuntimeException("storage down"));
 
         var response = economy.set("plugin", id, "world", "gold", BigDecimal.valueOf(500));
@@ -202,7 +205,7 @@ class EconomyImpTests {
     @Test
     void set_response_balance_reflects_new_balance_when_currency_is_null() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.set(id, "world", "gold", BigDecimal.valueOf(250))).thenReturn(BigDecimal.valueOf(250));
 
         var response = economy.set("plugin", id, "world", null, BigDecimal.valueOf(250));
@@ -216,7 +219,7 @@ class EconomyImpTests {
     @Test
     void deposit_adjusts_balance_and_returns_requested_amount_with_new_balance() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.adjust(id, "world", "gold", BigDecimal.valueOf(50))).thenReturn(BigDecimal.valueOf(150));
 
         var response = economy.deposit("plugin", id, "world", "gold", BigDecimal.valueOf(50));
@@ -229,7 +232,7 @@ class EconomyImpTests {
     @Test
     void deposit_uses_default_world_and_currency_when_null() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.adjust(id, "default", "gold", BigDecimal.valueOf(50))).thenReturn(BigDecimal.valueOf(50));
 
         var response = economy.deposit("plugin", id, null, null, BigDecimal.valueOf(50));
@@ -241,7 +244,6 @@ class EconomyImpTests {
     @Test
     void deposit_returns_failure_without_adjusting_when_account_not_found() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
         when(balanceAccess.get(any(), any(), any())).thenReturn(Optional.empty());
 
         var response = economy.deposit("plugin", id, "world", "gold", BigDecimal.valueOf(50));
@@ -253,7 +255,7 @@ class EconomyImpTests {
     @Test
     void deposit_returns_failure_with_current_balance_when_adjust_throws() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.get(id, "world", "gold"))
                 .thenReturn(Optional.of(BigDecimal.valueOf(100)));
         when(balanceAccess.adjust(any(), any(), any(), any())).thenThrow(new RuntimeException("storage down"));
@@ -269,7 +271,7 @@ class EconomyImpTests {
     void deposit_logs_warning_with_exception_when_adjust_throws() {
         var id = UUID.randomUUID();
         var failure = new RuntimeException("storage down");
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.adjust(any(), any(), any(), any())).thenThrow(failure);
 
         economy.deposit("plugin", id, "world", "gold", BigDecimal.valueOf(50));
@@ -283,7 +285,7 @@ class EconomyImpTests {
     void withdraw_logs_warning_with_exception_when_adjust_throws() {
         var id = UUID.randomUUID();
         var failure = new RuntimeException("storage down");
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.adjust(any(), any(), any(), any())).thenThrow(failure);
 
         economy.withdraw("plugin", id, "world", "gold", BigDecimal.valueOf(50));
@@ -296,7 +298,7 @@ class EconomyImpTests {
     @Test
     void deposit_returns_failure_with_unknown_balance_when_balance_read_throws() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.get(id, "world", "gold")).thenThrow(new RuntimeException("storage down"));
 
         var response = economy.deposit("plugin", id, "world", "gold", BigDecimal.valueOf(50));
@@ -311,7 +313,7 @@ class EconomyImpTests {
     @Test
     void withdraw_adjusts_balance_by_negated_amount_and_returns_requested_amount_with_new_balance() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
         when(balanceAccess.adjust(id, "world", "gold", BigDecimal.valueOf(-30))).thenReturn(BigDecimal.valueOf(70));
 
         var response = economy.withdraw("plugin", id, "world", "gold", BigDecimal.valueOf(30));
@@ -324,7 +326,6 @@ class EconomyImpTests {
     @Test
     void withdraw_returns_failure_without_adjusting_when_account_not_found() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
         when(balanceAccess.get(any(), any(), any())).thenReturn(Optional.empty());
 
         var response = economy.withdraw("plugin", id, "world", "gold", BigDecimal.valueOf(30));
@@ -386,19 +387,18 @@ class EconomyImpTests {
     @Test
     void createAccount_returns_true_on_success() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
 
         assertTrue(economy.createAccount(id, "Alice", "world"));
-        verify(accountAccess).save(new Account(id, "Alice"));
+        assertEquals(Optional.of(new Account(id, "Alice")), accounts.getAccount(id));
     }
 
     @Test
     void createAccount_returns_false_when_account_already_exists() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
 
         assertFalse(economy.createAccount(id, "Alice", "world"));
-        verify(accountAccess, never()).save(any());
+        assertFalse(accounts.upsertCalled);
     }
 
     // --- hasAccount ---
@@ -406,7 +406,7 @@ class EconomyImpTests {
     @Test
     void hasAccount_returns_true_when_account_exists() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
 
         assertTrue(economy.hasAccount(id));
     }
@@ -414,7 +414,6 @@ class EconomyImpTests {
     @Test
     void hasAccount_returns_false_when_account_does_not_exist() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
 
         assertFalse(economy.hasAccount(id));
     }
@@ -425,20 +424,19 @@ class EconomyImpTests {
     void renameAccount_renames_and_returns_true_when_account_exists() {
         var id = UUID.randomUUID();
         var account = new Account(id, "OldName");
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(account));
+        accounts.store(account);
 
         assertTrue(economy.renameAccount(id, "NewName"));
         assertEquals("NewName", account.getName());
-        verify(accountAccess).save(account);
+        assertTrue(accounts.upsertCalled);
     }
 
     @Test
     void renameAccount_returns_false_when_account_not_found() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
 
         assertFalse(economy.renameAccount(id, "NewName"));
-        verify(accountAccess, never()).save(any());
+        assertFalse(accounts.upsertCalled);
     }
 
     // --- deleteAccount ---
@@ -446,12 +444,14 @@ class EconomyImpTests {
     @Test
     void deleteAccount_removes_account_and_all_balances() {
         var id = UUID.randomUUID();
+        accounts.store(new Account(id, "Alice"));
         var durableDeletion = ArgumentCaptor.forClass(Runnable.class);
 
         assertTrue(economy.deleteAccount("plugin", id));
         verify(balanceAccess).deleteByAccount(eq(id), durableDeletion.capture());
+        assertTrue(accounts.getAccount(id).isPresent());
         durableDeletion.getValue().run();
-        verify(accountAccess).deleteAccount(id);
+        assertTrue(accounts.getAccount(id).isEmpty());
     }
 
     @Test
@@ -473,9 +473,8 @@ class EconomyImpTests {
     void getUUIDNameMap_returns_name_map_of_all_accounts() {
         var id1 = UUID.randomUUID();
         var id2 = UUID.randomUUID();
-        when(accountAccess.getAllAccounts()).thenReturn(List.of(
-                new Account(id1, "Alice"),
-                new Account(id2, "Bob")));
+        accounts.store(new Account(id1, "Alice"));
+        accounts.store(new Account(id2, "Bob"));
 
         var map = economy.getUUIDNameMap();
 
@@ -488,7 +487,7 @@ class EconomyImpTests {
     @Test
     void getAccountName_returns_name_when_account_exists() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.of(new Account(id, "Alice")));
+        accounts.store(new Account(id, "Alice"));
 
         assertEquals(Optional.of("Alice"), economy.getAccountName(id));
     }
@@ -496,7 +495,6 @@ class EconomyImpTests {
     @Test
     void getAccountName_returns_empty_when_account_not_found() {
         var id = UUID.randomUUID();
-        when(accountAccess.getAccount(id)).thenReturn(Optional.empty());
 
         assertTrue(economy.getAccountName(id).isEmpty());
     }

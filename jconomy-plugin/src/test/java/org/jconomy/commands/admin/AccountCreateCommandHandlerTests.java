@@ -1,5 +1,6 @@
 package org.jconomy.commands.admin;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -14,12 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.jconomy.accounts.Account;
-import org.jconomy.accounts.AccountAccess;
+import org.jconomy.accounts.CachedAccountRepositoryFixture;
+import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.adapters.PlayerResolver;
 
 class AccountCreateCommandHandlerTests {
 
-    private AccountAccess accountAccess;
+    private InMemoryAccountRepository accounts;
     private PlayerResolver playerResolver;
     private CommandSender sender;
     private CommandContext<CommandSender> context;
@@ -28,12 +30,12 @@ class AccountCreateCommandHandlerTests {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        accountAccess = mock(AccountAccess.class);
+        accounts = new InMemoryAccountRepository();
         playerResolver = mock(PlayerResolver.class);
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new AccountCreateCommandHandler(accountAccess, playerResolver);
+        handler = new AccountCreateCommandHandler(CachedAccountRepositoryFixture.over(accounts), playerResolver);
     }
 
     @Test
@@ -44,11 +46,10 @@ class AccountCreateCommandHandlerTests {
         when(player.getName()).thenReturn("Steve");
         when(playerResolver.resolve("Steve")).thenReturn(player);
         when(context.get("player")).thenReturn("Steve");
-        when(accountAccess.getAccount(playerId)).thenReturn(Optional.empty());
 
         handler.execute(context);
 
-        verify(accountAccess).save(new Account(playerId, "Steve"));
+        assertEquals(Optional.of(new Account(playerId, "Steve")), accounts.getAccount(playerId));
         verify(sender).sendMessage(contains("Steve"));
     }
 
@@ -60,11 +61,11 @@ class AccountCreateCommandHandlerTests {
         when(player.getName()).thenReturn("Steve");
         when(playerResolver.resolve("Steve")).thenReturn(player);
         when(context.get("player")).thenReturn("Steve");
-        when(accountAccess.getAccount(playerId)).thenReturn(Optional.of(new Account(playerId, "Steve")));
+        accounts.store(new Account(playerId, "Steve"));
 
         handler.execute(context);
 
-        verify(accountAccess, never()).save(any());
+        assertFalse(accounts.upsertCalled);
         verify(sender).sendMessage(anyString());
     }
 
@@ -76,6 +77,6 @@ class AccountCreateCommandHandlerTests {
         handler.execute(context);
 
         verify(sender).sendMessage(anyString());
-        verify(accountAccess, never()).save(any());
+        assertFalse(accounts.upsertCalled);
     }
 }

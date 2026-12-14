@@ -1,5 +1,6 @@
 package org.jconomy.commands.admin;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -13,14 +14,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import org.jconomy.accounts.AccountAccess;
+import org.jconomy.accounts.Account;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.CachedAccountRepositoryFixture;
+import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.adapters.PlayerResolver;
 
 class AccountDeleteCommandHandlerTests {
 
-    private AccountAccess accountAccess;
+    private InMemoryAccountRepository accounts;
     private BalanceAccess balanceAccess;
     private PlayerResolver playerResolver;
     private CommandSender sender;
@@ -30,13 +33,13 @@ class AccountDeleteCommandHandlerTests {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        accountAccess = mock(AccountAccess.class);
+        accounts = new InMemoryAccountRepository();
         balanceAccess = mock(BalanceAccess.class);
         playerResolver = mock(PlayerResolver.class);
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new AccountDeleteCommandHandler(new AccountDeleter(accountAccess, balanceAccess), playerResolver);
+        handler = new AccountDeleteCommandHandler(new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess), playerResolver);
     }
 
     @Test
@@ -47,6 +50,7 @@ class AccountDeleteCommandHandlerTests {
         when(player.getName()).thenReturn("Steve");
         when(playerResolver.resolve("Steve")).thenReturn(player);
         when(context.get("player")).thenReturn("Steve");
+        accounts.store(new Account(playerId, "Steve"));
 
         var durableDeletion = ArgumentCaptor.forClass(Runnable.class);
 
@@ -54,7 +58,7 @@ class AccountDeleteCommandHandlerTests {
 
         verify(balanceAccess).deleteByAccount(eq(playerId), durableDeletion.capture());
         durableDeletion.getValue().run();
-        verify(accountAccess).deleteAccount(playerId);
+        assertTrue(accounts.getAccount(playerId).isEmpty());
         verify(sender).sendMessage(contains("Steve"));
     }
 
@@ -66,7 +70,7 @@ class AccountDeleteCommandHandlerTests {
         handler.execute(context);
 
         verify(sender).sendMessage(anyString());
-        verify(accountAccess, never()).deleteAccount(any());
+        assertFalse(accounts.deleteAccountCalled);
         verify(balanceAccess, never()).deleteByAccount(any(), any());
     }
 }
