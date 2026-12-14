@@ -85,17 +85,15 @@ public class PlayerJoinListener implements Listener {
     }
 
     private boolean isJoinWarmingEnabledForCurrency(String currencyName) {
-        var currencyOptions = config.getCurrencyOptions(currencyName);
-        return currencyOptions != null
-                && currencyOptions.getCacheOptions() != null
-                && currencyOptions.getCacheOptions().isWarmOnJoinEnabled();
+        return config.getCurrencyOptions(currencyName)
+                .map(options -> options.getCacheOptions().isWarmOnJoinEnabled())
+                .orElse(false);
     }
 
     private boolean isTeleportWarmingEnabledForCurrency(String currencyName) {
-        var currencyOptions = config.getCurrencyOptions(currencyName);
-        return currencyOptions != null
-                && currencyOptions.getCacheOptions() != null
-                && currencyOptions.getCacheOptions().isWarmOnTeleportEnabled();
+        return config.getCurrencyOptions(currencyName)
+                .map(options -> options.getCacheOptions().isWarmOnTeleportEnabled())
+                .orElse(false);
     }
 
     private void scheduleCache(UUID playerId, String worldName, String currencyName) {
