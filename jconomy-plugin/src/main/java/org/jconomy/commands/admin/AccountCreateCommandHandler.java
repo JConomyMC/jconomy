@@ -4,16 +4,16 @@ import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
 
 import org.jconomy.accounts.Account;
-import org.jconomy.accounts.AccountAccess;
+import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.CommandHandler;
 
 public class AccountCreateCommandHandler implements CommandHandler {
 
-    private final AccountAccess accountAccess;
+    private final CachedAccountRepository accountAccess;
     private final PlayerResolver playerResolver;
 
-    public AccountCreateCommandHandler(AccountAccess accountAccess, PlayerResolver playerResolver) {
+    public AccountCreateCommandHandler(CachedAccountRepository accountAccess, PlayerResolver playerResolver) {
         this.accountAccess = accountAccess;
         this.playerResolver = playerResolver;
     }

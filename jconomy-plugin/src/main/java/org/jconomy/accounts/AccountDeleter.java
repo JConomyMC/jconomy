@@ -5,10 +5,10 @@ import java.util.UUID;
 import org.jconomy.balances.BalanceAccess;
 
 public class AccountDeleter {
-    private final AccountAccess accountAccess;
+    private final CachedAccountRepository accountAccess;
     private final BalanceAccess balanceAccess;
 
-    public AccountDeleter(AccountAccess accountAccess, BalanceAccess balanceAccess) {
+    public AccountDeleter(CachedAccountRepository accountAccess, BalanceAccess balanceAccess) {
         this.accountAccess = accountAccess;
         this.balanceAccess = balanceAccess;
     }

@@ -13,7 +13,7 @@ import org.jconomy.accounts.Account;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.economy.EconomyConfig;
 import org.jconomy.config.economy.EconomyConfig.CurrencyOptions;
-import org.jconomy.accounts.AccountAccess;
+import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.accounts.AccountDeleter;
 import org.jconomy.presentation.CurrencyFormatter;
 
@@ -27,12 +27,12 @@ public class EconomyImp implements Economy {
     private final Logger logger;
     private final CurrencyFormatter currencyFormatter;
     private final EconomyConfig config;
-    private final AccountAccess accountAccess;
+    private final CachedAccountRepository accountAccess;
     private final BalanceAccess balanceAccess;
     private final AccountDeleter accountDeleter;
 
     public EconomyImp(PluginContext plugin, Logger logger, CurrencyFormatter currencyFormatter, EconomyConfig config,
-            AccountAccess accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter) {
+            CachedAccountRepository accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter) {
         this.plugin = plugin;
         this.logger = logger;
         this.currencyFormatter = currencyFormatter;

@@ -10,17 +10,17 @@ import org.junit.jupiter.api.Test;
 import org.jconomy.config.CacheConfig;
 import org.jconomy.config.YamlConfigFixture;
 
-class DefaultAccountAccessTests {
+class CachedAccountRepositoryTests {
 
     private LruAccountCache cache;
     private InMemoryAccountRepository repository;
-    private DefaultAccountAccess access;
+    private CachedAccountRepository access;
 
     @BeforeEach
     void setUp() {
         cache = new LruAccountCache(new CacheConfig(YamlConfigFixture.jconomyConfig("cache: {lru-limit: 100}")));
         repository = new InMemoryAccountRepository();
-        access = new DefaultAccountAccess(cache, repository);
+        access = new CachedAccountRepository(cache, repository);
     }
 
     // --- getAccount ---
