@@ -1,5 +1,6 @@
 package org.jconomy.config.economy;
 
+import java.util.Optional;
 import java.util.Set;
 
 public interface EconomyConfig {
@@ -11,7 +12,7 @@ public interface EconomyConfig {
 
     Set<String> getAllCurrencyNames();
 
-    CurrencyOptions getCurrencyOptions(String currencyName);
+    Optional<CurrencyOptions> getCurrencyOptions(String currencyName);
 
     public interface NumberFormatterOptions {
         GroupingOptions getGroupingOptions();
