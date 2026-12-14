@@ -3,19 +3,19 @@ package org.jconomy.lifecycle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.jconomy.extensions.ExtensionManager;
+import org.jconomy.extensions.ExtensionLifecycle;
 import org.jconomy.storage.FlushRegistry;
 import org.jconomy.storage.PeriodicFlushScheduler;
 
 public class PluginShutdown {
     private final PeriodicFlushScheduler scheduler;
     private final FlushRegistry flushRegistry;
-    private final ExtensionManager extensionManager;
+    private final ExtensionLifecycle extensionManager;
     private final Logger logger;
 
     public PluginShutdown(
             PeriodicFlushScheduler scheduler, FlushRegistry flushRegistry,
-            ExtensionManager extensionManager, Logger logger) {
+            ExtensionLifecycle extensionManager, Logger logger) {
         this.scheduler = scheduler;
         this.flushRegistry = flushRegistry;
         this.extensionManager = extensionManager;

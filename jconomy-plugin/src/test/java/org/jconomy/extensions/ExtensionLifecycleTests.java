@@ -13,7 +13,7 @@ import org.jconomy.JConomyExtension;
 import org.jconomy.dependencyinjection.JConomyServiceRegistrar;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 
-class DefaultExtensionManagerTests {
+class ExtensionLifecycleTests {
 
     @Test
     void extensions_are_loaded_only_when_load_is_called() {
@@ -23,7 +23,7 @@ class DefaultExtensionManagerTests {
             return Set.of();
         };
 
-        var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        var manager = new ExtensionLifecycle(loader, Logger.getLogger("test"));
         assertEquals(0, loads.get());
 
         manager.load();
@@ -41,7 +41,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension1, classLoader1),
                 new LoadedExtension(extension2, classLoader2));
 
-        var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        var manager = new ExtensionLifecycle(loader, Logger.getLogger("test"));
         manager.load();
         var provider = mock(JConomyServiceProvider.class);
 
@@ -58,7 +58,7 @@ class DefaultExtensionManagerTests {
 
         ExtensionLoader loader = () -> Set.of(new LoadedExtension(extension1, classLoader1));
 
-        var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        var manager = new ExtensionLifecycle(loader, Logger.getLogger("test"));
         manager.load();
         var builder = mock(JConomyServiceRegistrar.class);
 
@@ -77,7 +77,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension1, sharedClassLoader),
                 new LoadedExtension(extension2, sharedClassLoader));
 
-        var manager = new DefaultExtensionManager(loader, Logger.getLogger("test"));
+        var manager = new ExtensionLifecycle(loader, Logger.getLogger("test"));
         manager.load();
 
         manager.close();
@@ -100,7 +100,7 @@ class DefaultExtensionManagerTests {
                 new LoadedExtension(extension1, failingClassLoader),
                 new LoadedExtension(extension2, healthyClassLoader));
 
-        var manager = new DefaultExtensionManager(loader, logger);
+        var manager = new ExtensionLifecycle(loader, logger);
         manager.load();
 
         manager.close();

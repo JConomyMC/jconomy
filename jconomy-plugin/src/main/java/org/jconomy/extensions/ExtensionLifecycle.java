@@ -6,32 +6,28 @@ import java.util.logging.Logger;
 import org.jconomy.dependencyinjection.JConomyServiceRegistrar;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
 
-public class DefaultExtensionManager implements ExtensionManager {
+public class ExtensionLifecycle {
     private final ExtensionLoader loader;
     private final Logger logger;
     private Set<LoadedExtension> loadedExtensions = Set.of();
 
-    public DefaultExtensionManager(ExtensionLoader loader, Logger logger) {
+    public ExtensionLifecycle(ExtensionLoader loader, Logger logger) {
         this.loader = loader;
         this.logger = logger;
     }
 
-    @Override
     public void load() {
         loadedExtensions = loader.load();
     }
 
-    @Override
     public void configureServices(JConomyServiceRegistrar builder) {
         loadedExtensions.forEach(extension -> extension.extension().configureServices(builder));
     }
 
-    @Override
     public void notifyServicesReady(JConomyServiceProvider provider) {
         loadedExtensions.forEach(extension -> extension.extension().onServicesReady(provider));
     }
 
-    @Override
     public void close() {
         var classLoaderNames = new java.util.LinkedHashMap<java.net.URLClassLoader, String>();
         loadedExtensions.forEach(extension -> classLoaderNames.putIfAbsent(extension.classLoader(), extension.extension().getName()));
