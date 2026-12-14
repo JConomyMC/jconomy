@@ -41,7 +41,9 @@ public class DefaultNumberFormatter implements NumberFormatter {
     }
 
     private NumberFormatterOptions getNumberFormatterOptions(String currency) {
-        return config.getCurrencyOptions(currency).getNumberFormatterOptions();
+        return config.getCurrencyOptions(currency)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown currency: " + currency))
+                .getNumberFormatterOptions();
     }
 
     private DecimalFormat getDecimalFormat(String currency) {
