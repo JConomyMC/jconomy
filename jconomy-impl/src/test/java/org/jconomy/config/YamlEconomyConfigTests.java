@@ -55,7 +55,7 @@ public class YamlEconomyConfigTests {
             "defaults-only",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: ","
@@ -73,7 +73,7 @@ public class YamlEconomyConfigTests {
             "grouping-override",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: ","
@@ -95,7 +95,7 @@ public class YamlEconomyConfigTests {
             "fractional-override",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: ","
@@ -118,7 +118,7 @@ public class YamlEconomyConfigTests {
             "full-override",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: ","
@@ -144,7 +144,7 @@ public class YamlEconomyConfigTests {
             "partial-overrides-mix",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                   fractional:
@@ -164,7 +164,7 @@ public class YamlEconomyConfigTests {
             "override-group-size-only",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: "|"
@@ -195,7 +195,7 @@ public class YamlEconomyConfigTests {
             "fractional-override-places-only",
             """
                 default-currency: testcur
-                default-number-formatter-options:
+                default-number-formatter:
                   grouping:
                     group-size: 3
                     separator: ","
