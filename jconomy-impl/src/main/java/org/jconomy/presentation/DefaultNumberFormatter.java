@@ -67,12 +67,12 @@ public class DefaultNumberFormatter implements NumberFormatter {
         var symbols = new DecimalFormatSymbols();
 
         var groupingSeparator = groupingOptions.getGroupSeparator();
-        if (groupingSeparator != null && !groupingSeparator.isEmpty()) {
+        if (!groupingSeparator.isEmpty()) {
             symbols.setGroupingSeparator(groupingSeparator.charAt(0));
         }
 
         var decimalSeparator = fractionalOptions.getSeparator();
-        if (decimalSeparator != null && !decimalSeparator.isEmpty()) {
+        if (!decimalSeparator.isEmpty()) {
             symbols.setDecimalSeparator(decimalSeparator.charAt(0));
         }
 
