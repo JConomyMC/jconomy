@@ -1,7 +1,6 @@
 package org.jconomy.balances;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -9,12 +8,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import org.jconomy.config.CacheConfig;
+import org.jconomy.config.YamlConfigFixture;
 
 class LruBalanceCacheTests {
 
     private static LruBalanceCache cacheWithLimit(int limit) {
-        var config = mock(CacheConfig.class);
-        when(config.getLruLimit()).thenReturn(limit);
+        var config = new CacheConfig(YamlConfigFixture.jconomyConfig("cache: {lru-limit: %d}".formatted(limit)));
         return new LruBalanceCache(config);
     }
 

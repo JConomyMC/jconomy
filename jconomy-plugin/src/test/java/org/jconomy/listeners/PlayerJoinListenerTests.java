@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.CacheConfig;
 import org.jconomy.config.YamlConfigFixture;
-import org.jconomy.config.economy.EconomyConfig;
+import org.jconomy.config.economy.YamlEconomyConfig;
 
 class PlayerJoinListenerTests {
 
@@ -38,22 +38,23 @@ class PlayerJoinListenerTests {
 
     private JavaPlugin plugin;
     private BalanceAccess balanceAccess;
-    private CacheConfig cacheConfig;
     private BukkitScheduler scheduler;
 
     @BeforeEach
     void setUp() {
         plugin = mock(JavaPlugin.class);
         balanceAccess = mock(BalanceAccess.class);
-        cacheConfig = mock(CacheConfig.class);
         scheduler = mock(BukkitScheduler.class);
     }
 
     @Test
     void cacheDefaultWorldBalance_does_not_warm_when_global_toggle_disabled() {
-        var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
+        var listener = listener("""
+                cache:
+                  warm-on-join: false
+                currencies:
+                %s""".formatted(GOLD_WARMS_ON_JOIN.indent(2)));
         var event = new PlayerJoinEvent(playerInWorld(UUID.randomUUID(), "world"), "");
-        when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(false);
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -73,7 +74,6 @@ class PlayerJoinListenerTests {
                 """);
         var playerId = UUID.randomUUID();
         var event = new PlayerJoinEvent(playerInWorld(playerId, "world"), "");
-        when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         runScheduledTasksImmediately();
 
@@ -89,7 +89,6 @@ class PlayerJoinListenerTests {
         var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
         var playerId = UUID.randomUUID();
         var event = new PlayerJoinEvent(playerInWorld(playerId, "nether"), "");
-        when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(balanceAccess.get(playerId, "world", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         runScheduledTasksImmediately();
@@ -105,7 +104,6 @@ class PlayerJoinListenerTests {
     void cacheDefaultWorldBalance_schedules_async_task_via_injected_scheduler() {
         var listener = listenerWithCurrencies(GOLD_WARMS_ON_JOIN);
         var event = new PlayerJoinEvent(playerInWorld(UUID.randomUUID(), "world"), "");
-        when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
 
         listener.cacheDefaultWorldBalance(event);
 
@@ -116,7 +114,6 @@ class PlayerJoinListenerTests {
     void cacheJoinedWorldBalance_does_not_warm_for_same_world_teleport() {
         var listener = listenerWithCurrencies(GOLD_WARMS_ON_TELEPORT);
         var event = teleport(playerInWorld(UUID.randomUUID(), "world"), "world", "world");
-        when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
 
         listener.cacheJoinedWorldBalance(event);
 
@@ -129,7 +126,6 @@ class PlayerJoinListenerTests {
         var listener = listenerWithCurrencies(GOLD_WARMS_ON_TELEPORT);
         var playerId = UUID.randomUUID();
         var event = teleport(playerInWorld(playerId, "world"), "world", "nether");
-        when(cacheConfig.isWarmOnTeleportEnabled()).thenReturn(true);
         when(balanceAccess.get(playerId, "nether", "gold")).thenReturn(Optional.of(BigDecimal.ONE));
         runScheduledTasksImmediately();
 
@@ -151,7 +147,6 @@ class PlayerJoinListenerTests {
                 """);
         var playerId = UUID.randomUUID();
         var event = new PlayerJoinEvent(playerInWorld(playerId, "world"), "");
-        when(cacheConfig.isWarmOnJoinEnabled()).thenReturn(true);
         when(balanceAccess.get(playerId, "world", "gold")).thenThrow(new RuntimeException("balance resolution failure"));
         when(balanceAccess.get(playerId, "world", "tokens")).thenReturn(Optional.of(BigDecimal.ONE));
         runScheduledTasksImmediately();
@@ -166,12 +161,20 @@ class PlayerJoinListenerTests {
     // --- Helpers ---
 
     private PlayerJoinListener listenerWithCurrencies(String currenciesYaml) {
-        EconomyConfig config = YamlConfigFixture.economyConfig("""
-                default-currency: gold
-                default-world-name: world
+        return listener("""
+                cache:
+                  warm-on-join: true
+                  warm-on-teleport: true
                 currencies:
                 %s""".formatted(currenciesYaml.indent(2)));
-        return new PlayerJoinListener(plugin, balanceAccess, cacheConfig, config, scheduler);
+    }
+
+    private PlayerJoinListener listener(String yaml) {
+        var config = YamlConfigFixture.jconomyConfig("""
+                default-currency: gold
+                default-world-name: world
+                %s""".formatted(yaml));
+        return new PlayerJoinListener(plugin, balanceAccess, new CacheConfig(config), new YamlEconomyConfig(config), scheduler);
     }
 
     private void runScheduledTasksImmediately() {
