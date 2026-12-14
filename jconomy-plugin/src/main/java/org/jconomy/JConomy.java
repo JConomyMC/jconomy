@@ -16,8 +16,10 @@ import org.jconomy.commands.admin.BalanceCommandRegistrar;
 import org.jconomy.commands.transfer.TransferCommandRegistrar;
 import org.jconomy.commands.transfer.TransferPlanStore;
 import org.jconomy.dependencyinjection.JConomyServiceProvider;
+import org.jconomy.extensions.DefaultExtensionJarDiscovery;
 import org.jconomy.extensions.DefaultExtensionLoader;
 import org.jconomy.extensions.DefaultExtensionManager;
+import org.jconomy.extensions.DefaultExtensionProviderDiscovery;
 import org.jconomy.extensions.ExtensionManager;
 import org.jconomy.lifecycle.PluginShutdown;
 import org.jconomy.listeners.PlayerJoinListener;
@@ -42,7 +44,8 @@ public class JConomy extends JavaPlugin implements PluginContext {
     private PeriodicFlushScheduler periodicFlushScheduler;
 
     private ExtensionManager createExtensionManager() {
-        var loader = new DefaultExtensionLoader(this, getClassLoader());
+        var loader = new DefaultExtensionLoader(this, getClassLoader(),
+                new DefaultExtensionJarDiscovery(this), new DefaultExtensionProviderDiscovery(this));
         return new DefaultExtensionManager(loader, getLogger());
     }
 

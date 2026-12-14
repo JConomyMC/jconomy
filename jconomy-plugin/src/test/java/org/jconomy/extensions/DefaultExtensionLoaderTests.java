@@ -29,7 +29,7 @@ class DefaultExtensionLoaderTests {
         when(plugin.getDataFolder()).thenReturn(tempDir);
         when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("test"));
 
-        new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        loaderFor(plugin);
 
         assertTrue(new File(tempDir, "extensions").exists(), "extensions folder should be created");
     }
@@ -52,7 +52,7 @@ class DefaultExtensionLoaderTests {
                 FirstTestExtension.class.getName(),
                 SecondTestExtension.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -76,7 +76,7 @@ class DefaultExtensionLoaderTests {
             List.of(FirstTestExtension.class.getName()));
         appendJarEntry(jarFile, "broken/Bogus.class", new byte[] { 0x00, 0x01, 0x02 });
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -102,7 +102,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$FirstTestExtension.class"),
             List.of(FirstTestExtension.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
         loader.load();
 
         var loadingMessages = new ArrayList<String>();
@@ -137,7 +137,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$SecondTestExtension.class"),
             List.of());
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
         var names = loaded.stream().map(le -> le.extension().getName()).toList();
@@ -163,7 +163,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$SecondTestExtension.class"),
             List.of());
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         loader.load();
 
@@ -187,7 +187,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$DuplicateNameExtensionTwo.class"),
             List.of(DuplicateNameExtensionTwo.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -212,7 +212,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$DuplicateNameExtensionTwo.class"),
             List.of(DuplicateNameExtensionTwo.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         loader.load();
 
@@ -233,7 +233,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$BlankNameExtension.class"),
             List.of(BlankNameExtension.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -255,7 +255,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$NullNameExtension.class"),
             List.of(NullNameExtension.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -281,7 +281,7 @@ class DefaultExtensionLoaderTests {
                 BlankNameExtension.class.getName(),
                 NullNameExtension.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         loader.load();
 
@@ -306,7 +306,7 @@ class DefaultExtensionLoaderTests {
                 NullNameExtension.class.getName(),
                 NullNameExtensionTwo.class.getName()));
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -331,7 +331,7 @@ class DefaultExtensionLoaderTests {
             List.of("org/jconomy/extensions/DefaultExtensionLoaderTests$SecondTestExtension.class"),
             List.of());
 
-        var loader = new DefaultExtensionLoader(plugin, getClass().getClassLoader());
+        var loader = loaderFor(plugin);
 
         var loaded = loader.load();
 
@@ -431,5 +431,10 @@ class DefaultExtensionLoaderTests {
         public String getName() {
             return null;
         }
+    }
+
+    private DefaultExtensionLoader loaderFor(JavaPlugin plugin) {
+        return new DefaultExtensionLoader(plugin, getClass().getClassLoader(),
+                new DefaultExtensionJarDiscovery(plugin), new DefaultExtensionProviderDiscovery(plugin));
     }
 }
