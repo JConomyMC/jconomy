@@ -4,12 +4,13 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.transfer.ConflictPolicy;
 import org.jconomy.transfer.TransferImporter;
 import org.jconomy.transfer.TransferPlan;
 
-class ImportPreviewCommandHandler {
+class ImportPreviewCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final TransferPlanStore planStore;
     private final BukkitScheduler scheduler;

@@ -4,10 +4,11 @@ import java.util.List;
 
 import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.transfer.TransferImporter;
 
-public class ImportListCommandHandler {
+public class ImportListCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final List<TransferImporter> importers;
 

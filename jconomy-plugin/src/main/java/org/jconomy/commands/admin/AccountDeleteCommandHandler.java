@@ -2,11 +2,11 @@ package org.jconomy.commands.admin;
 
 import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.accounts.AccountDeleter;
-import org.jconomy.commands.CommandHandler;
 
-public class AccountDeleteCommandHandler implements CommandHandler {
+public class AccountDeleteCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final AccountDeleter accountDeleter;
     private final AdminArgumentParser argumentParser;
