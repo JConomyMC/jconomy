@@ -144,7 +144,7 @@ public class JConomy extends JavaPlugin implements PluginContext {
         // TODO: migrate TransferCommandRegistrar into the service provider (same pattern as
         // BalanceCommandRegistrar / AccountCommandRegistrar). Deferred — data transfer is
         // not planned for release 1.0.
-        if (services.getRequiredService(FeatureManager.class).isEnabled(FeatureNames.DATA_TRANSFER)) {
+        if (services.getRequiredService(FeatureToggles.class).isEnabled(FeatureNames.DATA_TRANSFER)) {
             var commandManager = new CommandManagerFactory(this).create();
             var importers = services.getServices(TransferImporter.class);
             var exporters = services.getServices(TransferExporter.class);
