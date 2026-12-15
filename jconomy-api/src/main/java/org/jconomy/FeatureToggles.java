@@ -1,5 +1,5 @@
 package org.jconomy;
 
-public interface FeatureManager {
+public interface FeatureToggles {
     boolean isEnabled(String featureName);
 }
