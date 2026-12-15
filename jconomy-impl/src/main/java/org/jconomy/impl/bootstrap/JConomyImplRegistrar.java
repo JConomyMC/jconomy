@@ -9,8 +9,8 @@ import org.jconomy.accounts.AccountRepository;
 import org.jconomy.balances.BalanceRepository;
 import org.jconomy.accounts.SqliteAccountRepository;
 import org.jconomy.balances.SqliteBalanceRepository;
-import org.jconomy.FeatureManager;
-import org.jconomy.config.DefaultFeatureManager;
+import org.jconomy.FeatureToggles;
+import org.jconomy.config.DefaultFeatureToggles;
 import org.jconomy.config.DefaultVaultLegacyAdapterConfig;
 import org.jconomy.config.VaultLegacyAdapterConfig;
 import org.jconomy.config.economy.EconomyConfig;
@@ -35,7 +35,7 @@ public final class JConomyImplRegistrar {
         builder.addSingletonFactory(SqlConnectionFactory.class, sp -> new SqliteConnectionFactory(
                 sp.getRequiredService(JavaPlugin.class).getDataFolder().toPath().resolve("jconomy.db")));
         builder.addSingleton(SqliteMigrator.class);
-        builder.addSingleton(FeatureManager.class, DefaultFeatureManager.class);
+        builder.addSingleton(FeatureToggles.class, DefaultFeatureToggles.class);
         builder.addSingleton(VaultLegacyAdapterConfig.class, DefaultVaultLegacyAdapterConfig.class);
         builder.addSingleton(EconomyConfig.class, YamlEconomyConfig.class);
         builder.addSingleton(NumberFormatter.class, DefaultNumberFormatter.class);
