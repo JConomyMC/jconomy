@@ -42,7 +42,7 @@ class BalanceGetCommandHandlerTests {
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new BalanceGetCommandHandler(balanceAccess, economyConfig, playerResolver);
+        handler = new BalanceGetCommandHandler(balanceAccess, economyConfig, new AdminArgumentParser(playerResolver, economyConfig));
     }
 
     @Test

@@ -5,24 +5,23 @@ import org.incendo.cloud.context.CommandContext;
 
 import org.jconomy.accounts.Account;
 import org.jconomy.accounts.CachedAccountRepository;
-import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.CommandHandler;
 
 public class AccountCreateCommandHandler implements CommandHandler {
 
     private final CachedAccountRepository accountAccess;
-    private final PlayerResolver playerResolver;
+    private final AdminArgumentParser argumentParser;
 
-    public AccountCreateCommandHandler(CachedAccountRepository accountAccess, PlayerResolver playerResolver) {
+    public AccountCreateCommandHandler(CachedAccountRepository accountAccess, AdminArgumentParser argumentParser) {
         this.accountAccess = accountAccess;
-        this.playerResolver = playerResolver;
+        this.argumentParser = argumentParser;
     }
 
     public void execute(CommandContext<CommandSender> context) {
         var sender = context.sender();
         String playerName = context.get("player");
 
-        var player = AdminCommandUtil.resolvePlayer(sender, playerName, playerResolver);
+        var player = argumentParser.resolvePlayer(sender, playerName);
         if (player == null) return;
 
         var id = player.getUniqueId();

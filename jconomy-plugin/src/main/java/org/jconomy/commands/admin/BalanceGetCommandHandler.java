@@ -6,7 +6,6 @@ import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
 
 import org.jconomy.balances.BalanceAccess;
-import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.CommandHandler;
 import org.jconomy.config.economy.EconomyConfig;
 
@@ -14,15 +13,15 @@ public class BalanceGetCommandHandler implements CommandHandler {
 
     private final BalanceAccess balanceAccess;
     private final EconomyConfig economyConfig;
-    private final PlayerResolver playerResolver;
+    private final AdminArgumentParser argumentParser;
 
     public BalanceGetCommandHandler(
             BalanceAccess balanceAccess,
             EconomyConfig economyConfig,
-            PlayerResolver playerResolver) {
+            AdminArgumentParser argumentParser) {
         this.balanceAccess = balanceAccess;
         this.economyConfig = economyConfig;
-        this.playerResolver = playerResolver;
+        this.argumentParser = argumentParser;
     }
 
     public void execute(CommandContext<CommandSender> context) {
@@ -30,10 +29,10 @@ public class BalanceGetCommandHandler implements CommandHandler {
         String playerName = context.get("player");
         String currency = context.get("currency");
 
-        var player = AdminCommandUtil.resolvePlayer(sender, playerName, playerResolver);
+        var player = argumentParser.resolvePlayer(sender, playerName);
         if (player == null) return;
 
-        if (!AdminCommandUtil.validateCurrency(sender, currency, economyConfig)) return;
+        if (!argumentParser.validateCurrency(sender, currency)) return;
 
         var world = economyConfig.getDefaultWorldName();
         var balance = balanceAccess.get(player.getUniqueId(), world, currency)

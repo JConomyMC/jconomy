@@ -41,7 +41,7 @@ class BalanceRemoveCommandHandlerTests {
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new BalanceRemoveCommandHandler(balanceAccess, economyConfig, playerResolver);
+        handler = new BalanceRemoveCommandHandler(balanceAccess, economyConfig, new AdminArgumentParser(playerResolver, economyConfig));
     }
 
     @Test

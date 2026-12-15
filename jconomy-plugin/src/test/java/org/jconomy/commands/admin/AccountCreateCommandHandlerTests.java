@@ -18,6 +18,7 @@ import org.jconomy.accounts.Account;
 import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.adapters.PlayerResolver;
+import org.jconomy.config.YamlConfigFixture;
 
 class AccountCreateCommandHandlerTests {
 
@@ -35,7 +36,7 @@ class AccountCreateCommandHandlerTests {
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new AccountCreateCommandHandler(CachedAccountRepositoryFixture.over(accounts), playerResolver);
+        handler = new AccountCreateCommandHandler(CachedAccountRepositoryFixture.over(accounts), new AdminArgumentParser(playerResolver, YamlConfigFixture.economyConfig("")));
     }
 
     @Test
