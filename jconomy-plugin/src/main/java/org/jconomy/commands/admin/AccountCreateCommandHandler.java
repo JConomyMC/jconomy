@@ -2,12 +2,12 @@ package org.jconomy.commands.admin;
 
 import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.accounts.Account;
 import org.jconomy.accounts.CachedAccountRepository;
-import org.jconomy.commands.CommandHandler;
 
-public class AccountCreateCommandHandler implements CommandHandler {
+public class AccountCreateCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final CachedAccountRepository accountAccess;
     private final AdminArgumentParser argumentParser;

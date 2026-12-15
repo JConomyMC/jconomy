@@ -61,37 +61,37 @@ public class TransferCommandRegistrar {
         commandManager.command(importBase
                 .literal("list")
                 .permission(Permission.of("jconomy.list.import"))
-                .handler(importListHandler::execute));
+                .handler(importListHandler));
 
         commandManager.command(exportBase
                 .literal("list")
                 .permission(Permission.of("jconomy.list.export"))
-                .handler(exportListHandler::execute));
+                .handler(exportListHandler));
 
         commandManager.command(importBase
                 .required("provider", importerParser)
                 .literal("preview")
                 .optional("policy", policyParser, DefaultValue.constant(ConflictPolicy.SKIP))
                 .permission(Permission.of("jconomy.preview.import"))
-                .handler(importPreviewHandler::execute));
+                .handler(importPreviewHandler));
 
         commandManager.command(exportBase
                 .required("provider", exporterParser)
                 .literal("preview")
                 .optional("policy", policyParser, DefaultValue.constant(ConflictPolicy.SKIP))
                 .permission(Permission.of("jconomy.preview.export"))
-                .handler(exportPreviewHandler::execute));
+                .handler(exportPreviewHandler));
 
         commandManager.command(importBase
                 .required("provider", importerParser)
                 .literal("execute")
                 .permission(Permission.of("jconomy.execute.import"))
-                .handler(importExecuteHandler::execute));
+                .handler(importExecuteHandler));
 
         commandManager.command(exportBase
                 .required("provider", exporterParser)
                 .literal("execute")
                 .permission(Permission.of("jconomy.execute.export"))
-                .handler(exportExecuteHandler::execute));
+                .handler(exportExecuteHandler));
     }
 }

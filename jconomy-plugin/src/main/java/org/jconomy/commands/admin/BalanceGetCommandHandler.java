@@ -4,12 +4,12 @@ import java.math.BigDecimal;
 
 import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.balances.BalanceAccess;
-import org.jconomy.commands.CommandHandler;
 import org.jconomy.config.economy.EconomyConfig;
 
-public class BalanceGetCommandHandler implements CommandHandler {
+public class BalanceGetCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final BalanceAccess balanceAccess;
     private final EconomyConfig economyConfig;
