@@ -1,11 +1,11 @@
 package org.jconomy.config;
 
-import org.jconomy.FeatureManager;
+import org.jconomy.FeatureToggles;
 
-public class DefaultFeatureManager implements FeatureManager {
+public class DefaultFeatureToggles implements FeatureToggles {
     private final JConomyConfig config;
 
-    public DefaultFeatureManager(JConomyConfig config) {
+    public DefaultFeatureToggles(JConomyConfig config) {
         this.config = config;
     }
 

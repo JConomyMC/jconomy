@@ -20,7 +20,7 @@ The plugin module (`jconomy-plugin`) delegates to this module's bootstrap regist
 - `DefaultFlushRegistry` — runs every registered flush, such as writing pending balance changes
 
 ### Configuration
-- `DefaultFeatureManager` — feature flags (currently unused; reserved for future feature gating)
+- `DefaultFeatureToggles` — feature toggles (currently unused; reserved for future feature gating)
 - `DefaultVaultLegacyAdapterConfig` — legacy Vault adapter enabled/disabled flag
 - `DefaultJConomyConfig` — main config wrapper around Bukkit YAML; a section missing from `config.yml` reads as empty, so callers get their defaults
 - `YamlEconomyConfig` — per-currency formatting and display names

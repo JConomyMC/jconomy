@@ -28,7 +28,7 @@ import org.jconomy.balances.BalanceRepository;
 import org.jconomy.balances.SqliteBalanceRepository;
 import org.jconomy.storage.SqlConnectionFactory;
 import org.jconomy.storage.SqliteMigrator;
-import org.jconomy.FeatureManager;
+import org.jconomy.FeatureToggles;
 import org.jconomy.config.DefaultVaultLegacyAdapterConfig;
 import org.jconomy.config.VaultLegacyAdapterConfig;
 import org.jconomy.config.economy.EconomyConfig;
@@ -115,7 +115,7 @@ class JConomyImplRegistrarTests {
 
         JConomyImplRegistrar.registerServices(builder);
 
-        assertTrue(builder.singletonImplementations.containsKey(FeatureManager.class));
+        assertTrue(builder.singletonImplementations.containsKey(FeatureToggles.class));
         assertTrue(builder.singletonImplementations.containsKey(VaultLegacyAdapterConfig.class));
         assertEquals(DefaultVaultLegacyAdapterConfig.class,
             builder.singletonImplementations.get(VaultLegacyAdapterConfig.class));

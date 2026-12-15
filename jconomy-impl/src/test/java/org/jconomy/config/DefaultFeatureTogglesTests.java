@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.Test;
 
-class DefaultFeatureManagerTests {
+class DefaultFeatureTogglesTests {
 
     @Test
     void isEnabled_returns_false_when_features_section_absent() {
@@ -17,9 +17,9 @@ class DefaultFeatureManagerTests {
         var root = mock(JConomyConfig.class);
         when(root.getSection("features")).thenReturn(featuresSection);
 
-        var manager = new DefaultFeatureManager(root);
+        var toggles = new DefaultFeatureToggles(root);
 
-        assertFalse(manager.isEnabled("data-transfer"));
+        assertFalse(toggles.isEnabled("data-transfer"));
     }
 
     @Test
@@ -33,9 +33,9 @@ class DefaultFeatureManagerTests {
         var root = mock(JConomyConfig.class);
         when(root.getSection("features")).thenReturn(featuresSection);
 
-        var manager = new DefaultFeatureManager(root);
+        var toggles = new DefaultFeatureToggles(root);
 
-        assertFalse(manager.isEnabled("data-transfer"));
+        assertFalse(toggles.isEnabled("data-transfer"));
     }
 
     @Test
@@ -49,8 +49,8 @@ class DefaultFeatureManagerTests {
         var root = mock(JConomyConfig.class);
         when(root.getSection("features")).thenReturn(featuresSection);
 
-        var manager = new DefaultFeatureManager(root);
+        var toggles = new DefaultFeatureToggles(root);
 
-        assertTrue(manager.isEnabled("data-transfer"));
+        assertTrue(toggles.isEnabled("data-transfer"));
     }
 }
