@@ -20,6 +20,7 @@ import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.adapters.PlayerResolver;
+import org.jconomy.config.YamlConfigFixture;
 
 class AccountDeleteCommandHandlerTests {
 
@@ -39,7 +40,7 @@ class AccountDeleteCommandHandlerTests {
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new AccountDeleteCommandHandler(new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess), playerResolver);
+        handler = new AccountDeleteCommandHandler(new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess), new AdminArgumentParser(playerResolver, YamlConfigFixture.economyConfig("")));
     }
 
     @Test

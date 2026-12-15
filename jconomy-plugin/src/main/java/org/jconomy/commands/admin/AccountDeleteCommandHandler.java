@@ -4,24 +4,23 @@ import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
 
 import org.jconomy.accounts.AccountDeleter;
-import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.CommandHandler;
 
 public class AccountDeleteCommandHandler implements CommandHandler {
 
     private final AccountDeleter accountDeleter;
-    private final PlayerResolver playerResolver;
+    private final AdminArgumentParser argumentParser;
 
-    public AccountDeleteCommandHandler(AccountDeleter accountDeleter, PlayerResolver playerResolver) {
+    public AccountDeleteCommandHandler(AccountDeleter accountDeleter, AdminArgumentParser argumentParser) {
         this.accountDeleter = accountDeleter;
-        this.playerResolver = playerResolver;
+        this.argumentParser = argumentParser;
     }
 
     public void execute(CommandContext<CommandSender> context) {
         var sender = context.sender();
         String playerName = context.get("player");
 
-        var player = AdminCommandUtil.resolvePlayer(sender, playerName, playerResolver);
+        var player = argumentParser.resolvePlayer(sender, playerName);
         if (player == null) return;
 
         accountDeleter.delete(player.getUniqueId());

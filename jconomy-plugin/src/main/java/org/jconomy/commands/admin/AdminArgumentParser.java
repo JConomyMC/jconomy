@@ -9,11 +9,17 @@ import org.bukkit.command.CommandSender;
 import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.config.economy.EconomyConfig;
 
-class AdminCommandUtil {
+public class AdminArgumentParser {
 
-    private AdminCommandUtil() {}
+    private final PlayerResolver playerResolver;
+    private final EconomyConfig economyConfig;
 
-    static OfflinePlayer resolvePlayer(CommandSender sender, String playerName, PlayerResolver playerResolver) {
+    public AdminArgumentParser(PlayerResolver playerResolver, EconomyConfig economyConfig) {
+        this.playerResolver = playerResolver;
+        this.economyConfig = economyConfig;
+    }
+
+    OfflinePlayer resolvePlayer(CommandSender sender, String playerName) {
         try {
             return playerResolver.resolve(playerName);
         } catch (NoSuchElementException e) {
@@ -22,7 +28,7 @@ class AdminCommandUtil {
         }
     }
 
-    static boolean validateCurrency(CommandSender sender, String currency, EconomyConfig economyConfig) {
+    boolean validateCurrency(CommandSender sender, String currency) {
         if (!economyConfig.getAllCurrencyNames().contains(currency)) {
             sender.sendMessage("Unknown currency: " + currency);
             return false;
@@ -30,7 +36,7 @@ class AdminCommandUtil {
         return true;
     }
 
-    static BigDecimal parseAmount(CommandSender sender, String amountStr) {
+    BigDecimal parseAmount(CommandSender sender, String amountStr) {
         try {
             return new BigDecimal(amountStr);
         } catch (NumberFormatException e) {

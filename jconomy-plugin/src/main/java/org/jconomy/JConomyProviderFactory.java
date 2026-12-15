@@ -12,6 +12,7 @@ import org.jconomy.adapters.PlayerResolver;
 import org.jconomy.commands.admin.AccountCommandRegistrar;
 import org.jconomy.commands.admin.AccountCreateCommandHandler;
 import org.jconomy.commands.admin.AccountDeleteCommandHandler;
+import org.jconomy.commands.admin.AdminArgumentParser;
 import org.jconomy.commands.admin.BalanceAddCommandHandler;
 import org.jconomy.commands.admin.BalanceCommandRegistrar;
 import org.jconomy.commands.admin.BalanceGetCommandHandler;
@@ -74,6 +75,7 @@ public class JConomyProviderFactory {
         builder.addSingletonFactory(BukkitScheduler.class, sp ->
                 sp.getRequiredService(JavaPlugin.class).getServer().getScheduler());
         builder.addSingleton(PlayerJoinListener.class);
+        builder.addSingleton(AdminArgumentParser.class);
         builder.addSingleton(BalanceGetCommandHandler.class);
         builder.addSingleton(BalanceSetCommandHandler.class);
         builder.addSingleton(BalanceAddCommandHandler.class);
