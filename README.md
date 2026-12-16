@@ -202,7 +202,7 @@ External artifacts are pinned through `artifacts-lock.json`.
 
 - URLs and versions are read from the lock manifest.
 - SHA-256 checks are required and enforced.
-- Placeholder SHA values must be replaced before integration runs.
+- The `plugins` list is a catalog: each test chooses the plugins its server gets by name. Chosen plugins are downloaded, verified and cached under `plugins/<name>/<version>/` in the cache root, then installed next to JConomy. The basic test installs VaultUnlocked, which JConomy depends on.
 
 ### Cache and Run Directories
 
