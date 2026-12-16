@@ -54,7 +54,7 @@ class EconomyImpTests {
         balanceAccess = mock(BalanceAccess.class);
         economy = economyWithConfig("""
                 default-currency: gold
-                default-world-name: default
+                default-world: default
                 currencies:
                   gold:
                     display-name-singular: Gold
