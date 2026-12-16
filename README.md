@@ -183,6 +183,12 @@ Spigot integration tests are opt-in and run during `verify`:
 mvn verify -Djconomy.integration.spigot=true
 ```
 
+On Windows, `DefaultExtensionLoaderTests` currently fail (#67). To skip them, exclude the integration tests from Surefire as well, because `-Dtest` replaces Surefire's default patterns:
+
+```bash
+mvn verify -Djconomy.integration.spigot=true '-Dtest=!DefaultExtensionLoaderTests,!*IT' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
 ### Prerequisites
 
 - Docker installed and running (integration run fails fast if unavailable).
@@ -209,6 +215,17 @@ Cache root resolution order:
 3. `~/.jellyrekt/test-cache`
 
 Per-test run workspaces are created under `target/integration-runs` and include disposable runtime state (logs, world data, copied jars, generated server files).
+
+### Spigot Builds
+
+The harness builds Spigot with BuildTools inside the runtime container, and caches the result per Spigot version and BuildTools release under `servers/spigot/<version>/buildtools-<release>/spigot.jar`. Only the first run for a version and release builds Spigot; later runs reuse the cached jar.
+
+- The harness prints the BuildTools container name; follow the build with `docker logs -f <name>`.
+- A build that takes longer than 30 minutes is stopped and fails the test. Change the limit with an ISO-8601 duration:
+
+```bash
+-Djconomy.integration.buildTools.timeout=PT45M
+```
 
 ### Cleanup Policy
 
