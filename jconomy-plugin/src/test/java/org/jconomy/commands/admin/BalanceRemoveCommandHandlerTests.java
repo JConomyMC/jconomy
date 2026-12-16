@@ -32,7 +32,7 @@ class BalanceRemoveCommandHandlerTests {
     void setUp() {
         balanceAccess = mock(BalanceAccess.class);
         economyConfig = YamlConfigFixture.economyConfig("""
-                default-world-name: world
+                default-world: world
                 currencies:
                   gold:
                     display-name-singular: Gold

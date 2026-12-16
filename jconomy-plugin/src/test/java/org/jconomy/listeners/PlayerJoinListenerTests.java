@@ -172,7 +172,7 @@ class PlayerJoinListenerTests {
     private PlayerJoinListener listener(String yaml) {
         var config = YamlConfigFixture.jconomyConfig("""
                 default-currency: gold
-                default-world-name: world
+                default-world: world
                 %s""".formatted(yaml));
         return new PlayerJoinListener(plugin, balanceAccess, new CacheConfig(config), new YamlEconomyConfig(config), scheduler);
     }
