@@ -292,4 +292,11 @@ public class YamlEconomyConfigTests {
 
     assertTrue(config.getCurrencyOptions("silver").isEmpty());
   }
+
+  @Test
+  void getDefaultWorldName_reads_the_default_world_key() {
+    var config = YamlConfigFixture.economyConfig("default-world: survival");
+
+    assertEquals("survival", config.getDefaultWorldName());
+  }
 }
