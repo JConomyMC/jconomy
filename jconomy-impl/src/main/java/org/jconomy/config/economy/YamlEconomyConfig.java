@@ -19,7 +19,7 @@ public class YamlEconomyConfig implements EconomyConfig {
 
     @Override
     public String getDefaultWorldName() {
-        return config.getString("default-world-name", "world");
+        return config.getString("default-world", "world");
     }
 
     @Override
