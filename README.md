@@ -196,7 +196,7 @@ mvn verify -Djconomy.integration.spigot=true
 
 ```java
 JConomyTestServer server = JConomyTestServer.builder("jconomy-spigot-basic")
-        .jconomyJar(Path.of("target", "JConomy-1.0-SNAPSHOT.jar"))
+        .jconomyJar(Path.of(System.getProperty("jconomy.plugin.jar")))
         .knownPlayers("Alice", "Bob")
         .start();
 try {
@@ -245,6 +245,45 @@ Outside this repository, depend on the snapshot from Maven Central's snapshot re
     <scope>test</scope>
 </dependency>
 ```
+
+The test also needs JConomy itself. Its snapshot is published to the same repository as `org.jconomy:jconomy-plugin`. Copy it into `target/` before the integration tests run, and pass its path to them:
+
+```xml
+<plugin>
+    <artifactId>maven-dependency-plugin</artifactId>
+    <executions>
+        <execution>
+            <id>copy-jconomy</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+                <goal>copy</goal>
+            </goals>
+            <configuration>
+                <artifactItems>
+                    <artifactItem>
+                        <groupId>org.jconomy</groupId>
+                        <artifactId>jconomy-plugin</artifactId>
+                        <version>1.0.0-SNAPSHOT</version>
+                        <destFileName>JConomy.jar</destFileName>
+                    </artifactItem>
+                </artifactItems>
+                <outputDirectory>${project.build.directory}</outputDirectory>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
+
+<plugin>
+    <artifactId>maven-failsafe-plugin</artifactId>
+    <configuration>
+        <systemPropertyVariables>
+            <jconomy.plugin.jar>${project.build.directory}/JConomy.jar</jconomy.plugin.jar>
+        </systemPropertyVariables>
+    </configuration>
+</plugin>
+```
+
+The test then reads it with `Path.of(System.getProperty("jconomy.plugin.jar"))`. JConomy's own tests get the same property for the jar they build.
 
 ### Artifact Pinning
 
