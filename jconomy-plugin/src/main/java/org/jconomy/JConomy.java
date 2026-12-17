@@ -8,6 +8,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 
 import org.jconomy.commands.CommandManagerFactory;
+import org.jconomy.config.migration.JConomyConfigMigrationSequence;
 import org.jconomy.config.migrations.StartupConfigMigrator;
 import org.jconomy.commands.admin.AccountCommandRegistrar;
 import org.jconomy.commands.admin.BalanceCommandRegistrar;
@@ -58,7 +59,7 @@ public class JConomy extends JavaPlugin implements PluginContext {
             services = JConomyProviderFactory.buildServiceProvider(this, this, extensionManager);
             // Create scheduler outside DI container to prevent extension access/override
             periodicFlushScheduler = JConomyProviderFactory.createPeriodicFlushScheduler(services);
-            new StartupConfigMigrator().migrate(getConfig());
+            new StartupConfigMigrator(services.getServices(JConomyConfigMigrationSequence.class)).migrate(getConfig());
             saveConfig();
             services.getRequiredService(SqliteMigrator.class).migrate();
                 startPeriodicFlushIfEnabled();
