@@ -12,14 +12,14 @@
 
     <name>JConomy Parent</name>
     <description>Parent POM of the JConomy modules</description>
-    <url>https://github.com/merenze/JConomy</url>
+    <url>https://github.com/JConomyMC/jconomy</url>
 
     <scm child.scm.connection.inherit.append.path="false"
          child.scm.developerConnection.inherit.append.path="false"
          child.scm.url.inherit.append.path="false">
-        <url>https://github.com/merenze/JConomy</url>
-        <connection>scm:git:https://github.com/merenze/JConomy.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com:merenze/JConomy.git</developerConnection>
+        <url>https://github.com/JConomyMC/jconomy</url>
+        <connection>scm:git:https://github.com/JConomyMC/jconomy.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/JConomyMC/jconomy.git</developerConnection>
         <tag>HEAD</tag>
     </scm>
 
