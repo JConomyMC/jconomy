@@ -210,6 +210,22 @@ server.deleteWorkspace();
 
 Known players are given saved player data, so commands resolve them by name as if they had joined before. The server always gets VaultUnlocked, which JConomy depends on. `deleteWorkspace()` is reached only when the test's assertions pass, so a failed run's workspace is kept.
 
+To test an extension, install its jar and seed the settings it reads from JConomy's config:
+
+```java
+JConomyTestServer server = JConomyTestServer.builder("mysql-storage")
+        .jconomyJar(jconomyJar)
+        .extensionJars(Path.of("target", "mysql-storage.jar"))
+        .jconomyConfig("""
+                storage:
+                  mysql:
+                    host: db
+                """)
+        .start();
+```
+
+Extension jars are copied into `plugins/JConomy/extensions/`. The YAML becomes `plugins/JConomy/config.yml`; keys it leaves out keep JConomy's defaults.
+
 Outside this repository, depend on the snapshot from Maven Central's snapshot repository. It's snapshot-only until its first release.
 
 ```xml
