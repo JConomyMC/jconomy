@@ -97,6 +97,19 @@ class StartupConfigMigratorTests {
     }
 
     @Test
+    void migrate_rejects_a_save_from_inside_a_migration() {
+        var config = new MemoryConfiguration();
+        var sequence = JConomyConfigMigrationSequence.builder(MYSQL_VERSION)
+                .addNext(c -> c.save())
+                .build();
+
+        var thrown = assertThrows(IllegalStateException.class,
+                () -> new StartupConfigMigrator(List.of(sequence)).migrate(config));
+
+        assertTrue(thrown.getMessage().contains("JConomy saves config.yml after all config migrations"));
+    }
+
+    @Test
     void migrate_propagates_a_failing_migration_without_advancing_its_version() {
         var config = new MemoryConfiguration();
         var failure = new IllegalStateException("broken");
