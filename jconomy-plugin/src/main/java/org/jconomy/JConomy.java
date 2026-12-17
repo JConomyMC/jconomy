@@ -24,9 +24,11 @@ import org.jconomy.listeners.PlayerJoinListener;
 import org.jconomy.config.VaultLegacyAdapterConfig;
 import org.jconomy.config.migrations.*;
 import org.jconomy.config.CacheConfig;
+import org.jconomy.accounts.AccountRepository;
+import org.jconomy.balances.BalanceRepository;
 import org.jconomy.storage.FlushRegistry;
 import org.jconomy.storage.PeriodicFlushScheduler;
-import org.jconomy.storage.SqliteStorageMigration;
+import org.jconomy.storage.StoragePreparation;
 import org.jconomy.transfer.TransferExporter;
 import org.jconomy.transfer.TransferImporter;
 
@@ -61,7 +63,9 @@ public class JConomy extends JavaPlugin implements PluginContext {
             periodicFlushScheduler = JConomyProviderFactory.createPeriodicFlushScheduler(services);
             new StartupConfigMigrator(services.getServices(JConomyConfigMigrationSequence.class)).migrate(getConfig());
             saveConfig();
-            services.getRequiredService(SqliteStorageMigration.class).migrateIfUsed();
+            new StoragePreparation(
+                    services.getRequiredService(AccountRepository.class),
+                    services.getRequiredService(BalanceRepository.class)).prepare();
                 startPeriodicFlushIfEnabled();
             extensionManager.notifyServicesReady(services);
             registerServices();
