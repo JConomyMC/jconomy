@@ -90,6 +90,11 @@ public class DefaultJConomyConfig extends ConfigurationSectionStorage implements
     }
 
     @Override
+    public void set(String path, Object value) {
+        getConfigurationSection().set(path, value);
+    }
+
+    @Override
     public JConomyConfig getSection(String path) {
         var section = getConfigurationSection();
         return new DefaultJConomyConfig(() -> {
