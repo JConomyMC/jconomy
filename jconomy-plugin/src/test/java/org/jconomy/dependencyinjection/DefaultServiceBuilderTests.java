@@ -3,6 +3,7 @@ package org.jconomy.dependencyinjection;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import org.jconomy.accounts.AccountRepository;
 import org.jconomy.storage.Flushable;
 
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,19 @@ class DefaultServiceBuilderTests {
         assertEquals(2, flushables.size());
         verify(flushable1).flush();
         verify(flushable2).flush();
+    }
+
+    @Test
+    void getRequiredService_returns_the_latest_registration_of_a_type() {
+        var defaultRepository = mock(AccountRepository.class);
+        var extensionRepository = mock(AccountRepository.class);
+        var builder = new DefaultServiceBuilder();
+        builder.addSingleton(AccountRepository.class, defaultRepository);
+        builder.addSingleton(AccountRepository.class, extensionRepository);
+
+        var provider = builder.build();
+
+        assertSame(extensionRepository, provider.getRequiredService(AccountRepository.class));
     }
 
     @Test
