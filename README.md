@@ -169,7 +169,7 @@ See the API documentation for more information.
 
 ## Spigot Integration Harness
 
-JConomy includes an opt-in Spigot integration harness for end-to-end validation against a real server runtime.
+JConomy includes an opt-in Spigot integration harness for end-to-end validation against a real server runtime. The harness is the `jconomy-extension-testing` module, so extensions built in other repositories can use it too.
 
 Normal unit tests remain unchanged:
 
@@ -194,7 +194,47 @@ mvn verify -Djconomy.integration.spigot=true '-Dtest=!DefaultExtensionLoaderTest
 - Docker installed and running (integration run fails fast if unavailable).
 - Java 21+.
 - Network access on first run for BuildTools and any uncached artifacts.
-- A valid artifact lock file at `jconomy-plugin/src/test/resources/integration/spigot/artifacts-lock.json`.
+- A valid artifact lock file at `jconomy-extension-testing/src/main/resources/integration/spigot/artifacts-lock.json`.
+
+### Writing a Test
+
+`JConomyTestServer` is the module's public API. A test builds a server from a JConomy jar, runs console commands over RCON, stops the server, and then checks files in JConomy's data folder:
+
+```java
+JConomyTestServer server = JConomyTestServer.builder("jconomy-spigot-basic")
+        .jconomyJar(Path.of("target", "JConomy-1.0-SNAPSHOT.jar"))
+        .knownPlayers("Alice", "Bob")
+        .start();
+try {
+    assertTrue(server.execute("jconomy account create Alice").contains("Created account for Alice"));
+} finally {
+    server.stop();
+}
+// check files under server.pluginDataFolder()
+server.deleteWorkspace();
+```
+
+Known players are given saved player data, so commands resolve them by name as if they had joined before. The server always gets VaultUnlocked, which JConomy depends on. `deleteWorkspace()` is reached only when the test's assertions pass, so a failed run's workspace is kept.
+
+Outside this repository, depend on the snapshot from Maven Central's snapshot repository. It's snapshot-only until its first release.
+
+```xml
+<repositories>
+    <repository>
+        <id>central-snapshots</id>
+        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        <releases><enabled>false</enabled></releases>
+        <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+</repositories>
+
+<dependency>
+    <groupId>org.jconomy</groupId>
+    <artifactId>jconomy-extension-testing</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <scope>test</scope>
+</dependency>
+```
 
 ### Artifact Pinning
 
@@ -230,6 +270,8 @@ The harness builds Spigot with BuildTools inside the runtime container, and cach
 ### Server Container
 
 The harness runs the Spigot server with [Testcontainers](https://testcontainers.com/). The run workspace is mounted into the container, so the server's files, including `logs/latest.log`, are in the run directory. RCON is published on a free host port.
+
+The container runs the `jellyrekt-minecraft-test-runtime` image. If it's missing, the harness builds it from the Dockerfile bundled in the module, copied to `docker/runtime/` in the cache root.
 
 Testcontainers also starts a `testcontainers/ryuk` container. It removes the server container when the test ends, even if the test JVM is killed, and then removes itself.
 
