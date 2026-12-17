@@ -5,6 +5,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'jconomy-api/**'
+      - 'jconomy-extension-testing/**'
       - 'pom.xml'
   workflow_dispatch: {}
 
@@ -49,4 +50,4 @@ jobs:
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
-        run: mvn --batch-mode deploy -pl jconomy-api
+        run: mvn --batch-mode deploy -pl .,jconomy-api,jconomy-extension-testing
