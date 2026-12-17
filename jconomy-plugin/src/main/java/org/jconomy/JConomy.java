@@ -7,10 +7,8 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 
-import com.jellyrekt.configuration.migration.ConfigMigrator;
-
 import org.jconomy.commands.CommandManagerFactory;
-import org.jconomy.config.migrations.ConfigMigrationV1;
+import org.jconomy.config.migrations.StartupConfigMigrator;
 import org.jconomy.commands.admin.AccountCommandRegistrar;
 import org.jconomy.commands.admin.BalanceCommandRegistrar;
 import org.jconomy.commands.transfer.TransferCommandRegistrar;
@@ -60,7 +58,7 @@ public class JConomy extends JavaPlugin implements PluginContext {
             services = JConomyProviderFactory.buildServiceProvider(this, this, extensionManager);
             // Create scheduler outside DI container to prevent extension access/override
             periodicFlushScheduler = JConomyProviderFactory.createPeriodicFlushScheduler(services);
-            buildConfigMigrator().migrate(getConfig());
+            new StartupConfigMigrator().migrate(getConfig());
             saveConfig();
             services.getRequiredService(SqliteMigrator.class).migrate();
                 startPeriodicFlushIfEnabled();
@@ -73,12 +71,6 @@ public class JConomy extends JavaPlugin implements PluginContext {
             getLogger().severe("Disabling plugin.");
             getServer().getPluginManager().disablePlugin(this);
         }
-    }
-
-    private static ConfigMigrator buildConfigMigrator() {
-        return ConfigMigrator.builder("config-version")
-                .addNext(new ConfigMigrationV1())
-                .build();
     }
 
     private boolean isVaultUnlockedAPILoaded() {
