@@ -47,4 +47,10 @@ public interface JConomyConfig {
      * @param value the new value, or {@code null} to remove the value
      */
     void set(String path, Object value);
+
+    /**
+     * Writes the whole configuration, including values set through any section,
+     * to {@code config.yml}.
+     */
+    void save();
 }
