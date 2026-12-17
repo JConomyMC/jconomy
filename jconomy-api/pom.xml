@@ -21,30 +21,6 @@
 
     <name>JConomy API</name>
     <description>Extension API for JConomy plugin</description>
-    <url>https://github.com/merenze/JConomy</url>
-
-    <scm>
-        <url>https://github.com/merenze/JConomy</url>
-        <connection>scm:git:https://github.com/merenze/JConomy.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com:merenze/JConomy.git</developerConnection>
-        <tag>HEAD</tag>
-    </scm>
-
-    <licenses>
-        <license>
-            <name>MIT License</name>
-            <url>https://mit-license.org/</url>
-            <distribution>repo</distribution>
-        </license>
-    </licenses>
-
-    <developers>
-        <developer>
-            <id>JellyRekt</id>
-            <name>JellyRekt</name>
-            <url>https://github.com/merenze</url>
-        </developer>
-    </developers>
 
     <dependencies>
         <dependency>
@@ -88,16 +64,6 @@
                         </goals>
                     </execution>
                 </executions>
-            </plugin>
-
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.9.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
             </plugin>
         </plugins>
     </build>
