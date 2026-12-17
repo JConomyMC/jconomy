@@ -148,6 +148,9 @@
                 <version>3.5.4</version>
                 <configuration>
                     <skipITs>${jconomy.integration.skip}</skipITs>
+                    <systemPropertyVariables>
+                        <jconomy.plugin.jar>${project.build.directory}/${project.build.finalName}.jar</jconomy.plugin.jar>
+                    </systemPropertyVariables>
                     <includes>
                         <include>**/*IT.java</include>
                     </includes>
