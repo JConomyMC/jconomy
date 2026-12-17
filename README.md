@@ -183,12 +183,6 @@ Spigot integration tests are opt-in and run during `verify`:
 mvn verify -Djconomy.integration.spigot=true
 ```
 
-On Windows, `DefaultExtensionLoaderTests` currently fail (#67). To skip them, exclude the integration tests from Surefire as well, because `-Dtest` replaces Surefire's default patterns:
-
-```bash
-mvn verify -Djconomy.integration.spigot=true '-Dtest=!DefaultExtensionLoaderTests,!*IT' -Dsurefire.failIfNoSpecifiedTests=false
-```
-
 ### Prerequisites
 
 - Docker installed and running (integration run fails fast if unavailable).
