@@ -35,4 +35,16 @@ public interface JConomyConfig {
     Set<String> getKeys(boolean deep);
     
     JConomyConfig getSection(String path);
+
+    /**
+     * Sets the value at {@code path}, replacing any existing value.
+     * <p>
+     * The change is visible to every reader of the configuration at once. It is
+     * not written to {@code config.yml} until the configuration is saved.
+     * </p>
+     *
+     * @param path  the path of the value to set
+     * @param value the new value, or {@code null} to remove the value
+     */
+    void set(String path, Object value);
 }
