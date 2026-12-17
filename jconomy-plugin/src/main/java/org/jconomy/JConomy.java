@@ -26,7 +26,7 @@ import org.jconomy.config.migrations.*;
 import org.jconomy.config.CacheConfig;
 import org.jconomy.storage.FlushRegistry;
 import org.jconomy.storage.PeriodicFlushScheduler;
-import org.jconomy.storage.SqliteMigrator;
+import org.jconomy.storage.SqliteStorageMigration;
 import org.jconomy.transfer.TransferExporter;
 import org.jconomy.transfer.TransferImporter;
 
@@ -61,7 +61,7 @@ public class JConomy extends JavaPlugin implements PluginContext {
             periodicFlushScheduler = JConomyProviderFactory.createPeriodicFlushScheduler(services);
             new StartupConfigMigrator(services.getServices(JConomyConfigMigrationSequence.class)).migrate(getConfig());
             saveConfig();
-            services.getRequiredService(SqliteMigrator.class).migrate();
+            services.getRequiredService(SqliteStorageMigration.class).migrateIfUsed();
                 startPeriodicFlushIfEnabled();
             extensionManager.notifyServicesReady(services);
             registerServices();
