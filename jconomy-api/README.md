@@ -8,6 +8,7 @@ Full API documentation is available as Javadoc.
 
 - Register custom services (storage backends, formatters, repositories) via dependency injection
 - Receive a callback once all services are ready via `onServicesReady()`
+- Keep your settings in JConomy's `config.yml` and migrate them between versions of your extension
 
 ## Getting started
 
@@ -58,6 +59,23 @@ com.example.AnotherExtension
 
 You can register multiple `JConomyExtension` implementations in one jar.
 JConomy also supports loading from any number of jars in `plugins/JConomy/extensions/`.
+
+## Configuration
+
+Extensions keep their settings in JConomy's `config.yml`, under keys they own and document, such as `storage.mysql.*` for a MySQL extension. Resolve `JConomyConfig` from the service provider to read them. `set` changes a value in memory, and `save` writes `config.yml`.
+
+### Migrating your keys
+
+Config migration is opt-in. To rename keys or write defaults on first install, register a migration sequence in `configureServices`:
+
+```java
+builder.addSingleton(JConomyConfigMigrationSequence.class,
+        JConomyConfigMigrationSequence.builder("storage.mysql.config-version")
+                .addNext(config -> config.set("storage.mysql.host", "localhost"))
+                .build());
+```
+
+At startup, JConomy migrates its own keys, then runs every registered sequence in order, then saves `config.yml` once. Each migration runs once; the version path, a key your extension owns, records how many have been applied. Only add migrations to the end of a released sequence. A migration must not call `save`. If a migration fails, JConomy disables itself and leaves `config.yml` unchanged.
 
 ## Snapshots
 
