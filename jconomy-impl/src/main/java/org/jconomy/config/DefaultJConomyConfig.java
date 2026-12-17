@@ -2,6 +2,7 @@ package org.jconomy.config;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 import org.bukkit.configuration.MemoryConfiguration;
 
@@ -10,8 +11,16 @@ import com.jellyrekt.storage.configuration.ConfigurationSectionStorage;
 
 public class DefaultJConomyConfig extends ConfigurationSectionStorage implements JConomyConfig {
 
+    private final BiConsumer<String, Object> writer;
+
     public DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider) {
         super(configurationSectionProvider);
+        this.writer = (path, value) -> getConfigurationSection().set(path, value);
+    }
+
+    private DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider, BiConsumer<String, Object> writer) {
+        super(configurationSectionProvider);
+        this.writer = writer;
     }
 
     @Override
@@ -91,7 +100,7 @@ public class DefaultJConomyConfig extends ConfigurationSectionStorage implements
 
     @Override
     public void set(String path, Object value) {
-        getConfigurationSection().set(path, value);
+        writer.accept(path, value);
     }
 
     @Override
@@ -100,7 +109,7 @@ public class DefaultJConomyConfig extends ConfigurationSectionStorage implements
         return new DefaultJConomyConfig(() -> {
             var child = section.getConfigurationSection(path);
             return child != null ? child : new MemoryConfiguration();
-        });
+        }, (childPath, value) -> set(path + "." + childPath, value));
     }
 
 }

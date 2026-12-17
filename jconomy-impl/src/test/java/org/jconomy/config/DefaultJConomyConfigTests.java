@@ -35,6 +35,37 @@ class DefaultJConomyConfigTests {
     }
 
     @Test
+    void set_through_an_existing_section_is_seen_from_the_root() {
+        var config = YamlConfigFixture.jconomyConfig("""
+                storage:
+                  mysql:
+                    port: 3306
+                """);
+
+        config.getSection("storage.mysql").set("host", "db");
+
+        assertEquals("db", config.getString("storage.mysql.host"));
+    }
+
+    @Test
+    void set_through_an_absent_section_is_seen_from_the_root() {
+        var config = YamlConfigFixture.jconomyConfig("default-currency: gold");
+
+        config.getSection("storage.mysql").set("host", "db");
+
+        assertEquals("db", config.getString("storage.mysql.host"));
+    }
+
+    @Test
+    void reading_an_absent_section_does_not_create_it() {
+        var config = YamlConfigFixture.jconomyConfig("default-currency: gold");
+
+        config.getSection("storage.mysql").getString("host");
+
+        assertFalse(config.contains("storage"));
+    }
+
+    @Test
     void set_with_null_removes_the_key() {
         var config = YamlConfigFixture.jconomyConfig("default-currency: gold");
 
