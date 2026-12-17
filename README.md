@@ -227,6 +227,12 @@ The harness builds Spigot with BuildTools inside the runtime container, and cach
 -Djconomy.integration.buildTools.timeout=PT45M
 ```
 
+### Server Container
+
+The harness runs the Spigot server with [Testcontainers](https://testcontainers.com/). The run workspace is mounted into the container, so the server's files, including `logs/latest.log`, are in the run directory. RCON is published on a free host port.
+
+Testcontainers also starts a `testcontainers/ryuk` container. It removes the server container when the test ends, even if the test JVM is killed, and then removes itself.
+
 ### Cleanup Policy
 
 - Default: delete per-run workspace after successful test.
@@ -242,5 +248,6 @@ Persistent cache artifacts are not deleted by run cleanup.
 ### Typical Failure Modes
 
 - Docker unavailable: integration run fails immediately with a preflight error.
+- Server exits during startup: the test fails as soon as the container stops. Read `logs/latest.log` in the run workspace, which is kept after a failure.
 - Lock file placeholders still present: integration run fails before download/build steps.
 - Missing plugin artifact: verify package output exists for the plugin module.
