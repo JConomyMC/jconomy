@@ -11,7 +11,10 @@
 
     <groupId>org.jconomy</groupId>
     <artifactId>jconomy-plugin</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
+
+    <name>JConomy</name>
+    <description>Spigot economy plugin: provider for VaultUnlimited and Vault legacy, extensible with JConomy extensions</description>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
