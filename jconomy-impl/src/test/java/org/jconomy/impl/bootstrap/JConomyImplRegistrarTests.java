@@ -28,6 +28,7 @@ import org.jconomy.balances.BalanceRepository;
 import org.jconomy.balances.SqliteBalanceRepository;
 import org.jconomy.storage.SqlConnectionFactory;
 import org.jconomy.storage.SqliteMigrator;
+import org.jconomy.storage.SqliteStorageMigration;
 import org.jconomy.FeatureToggles;
 import org.jconomy.config.DefaultVaultLegacyAdapterConfig;
 import org.jconomy.config.VaultLegacyAdapterConfig;
@@ -125,6 +126,15 @@ class JConomyImplRegistrarTests {
         assertTrue(builder.singletonImplementations.containsKey(CurrencyFormatter.class));
         assertEquals(DefaultNumberFormatter.class, builder.singletonImplementations.get(NumberFormatter.class));
         assertEquals(DefaultCurrencyFormatter.class, builder.singletonImplementations.get(CurrencyFormatter.class));
+    }
+
+    @Test
+    void registerServices_registers_sqlite_storage_migration() {
+        var builder = new NoopBuilder();
+
+        JConomyImplRegistrar.registerServices(builder);
+
+        assertTrue(builder.selfRegistrations.contains(SqliteStorageMigration.class));
     }
 
     private static final class NoopBuilder implements JConomyServiceRegistrar {
