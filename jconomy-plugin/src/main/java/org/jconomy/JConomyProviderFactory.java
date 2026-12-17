@@ -94,10 +94,7 @@ public class JConomyProviderFactory {
                 sp.getRequiredService(LegacyPaperCommandManager.class),
                 sp.getRequiredService(AccountCreateCommandHandler.class),
                 sp.getRequiredService(AccountDeleteCommandHandler.class)));
-        builder.addSingletonFactory(JConomyConfig.class, sp -> {
-            var javaPlugin = sp.getRequiredService(JavaPlugin.class);
-            return new DefaultJConomyConfig(() -> javaPlugin.getConfig());
-        });
+        registerConfig(builder);
         builder.addSingletonFactory(FileConfigurationProvider.class, sp -> {
             try {
                 return new JavaPluginConfigurationProvider(sp.getRequiredService(JavaPlugin.class));
@@ -106,6 +103,13 @@ public class JConomyProviderFactory {
             }
         });
         extensionManager.configureServices(builder);
+    }
+
+    static void registerConfig(JConomyServiceRegistrar builder) {
+        builder.addSingletonFactory(JConomyConfig.class, sp -> {
+            var javaPlugin = sp.getRequiredService(JavaPlugin.class);
+            return new DefaultJConomyConfig(javaPlugin::getConfig, javaPlugin::saveConfig);
+        });
     }
 
     static void registerBalances(JConomyServiceRegistrar builder) {

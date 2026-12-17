@@ -1,11 +1,13 @@
 package org.jconomy;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 
 import org.jconomy.balances.BalanceAccess;
@@ -86,5 +88,18 @@ class JConomyProviderFactoryTests {
         provider.getRequiredService(FlushRegistry.class).flushAll();
 
         assertEquals(Optional.of(BigDecimal.TEN), balances.stored(id, "world", "gold"));
+    }
+
+    @Test
+    void jconomyConfig_saves_with_the_plugin_config() {
+        var plugin = mock(JavaPlugin.class);
+        var builder = new DefaultServiceBuilder();
+        builder.addSingleton(JavaPlugin.class, plugin);
+        JConomyProviderFactory.registerConfig(builder);
+        var provider = builder.build();
+
+        provider.getRequiredService(JConomyConfig.class).save();
+
+        verify(plugin).saveConfig();
     }
 }

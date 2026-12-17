@@ -15,7 +15,7 @@ public final class YamlConfigFixture {
 
     public static JConomyConfig jconomyConfig(String yaml) {
         var provider = new StringYamlConfigurationProvider(yaml);
-        return new DefaultJConomyConfig(provider::getFileConfiguration);
+        return new DefaultJConomyConfig(provider::getFileConfiguration, () -> { });
     }
 
     public static YamlEconomyConfig economyConfig(String yaml) {
