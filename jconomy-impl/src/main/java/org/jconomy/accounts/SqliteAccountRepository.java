@@ -7,14 +7,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jconomy.storage.PreparableStorage;
 import org.jconomy.storage.SqlConnectionFactory;
+import org.jconomy.storage.SqliteMigrator;
 
-public class SqliteAccountRepository implements AccountRepository {
+public class SqliteAccountRepository implements AccountRepository, PreparableStorage {
 
     private final SqlConnectionFactory connectionFactory;
 
     public SqliteAccountRepository(SqlConnectionFactory connectionFactory) {
         this.connectionFactory = connectionFactory;
+    }
+
+    @Override
+    public void prepareStorage() {
+        new SqliteMigrator(connectionFactory).migrate();
     }
 
     @Override

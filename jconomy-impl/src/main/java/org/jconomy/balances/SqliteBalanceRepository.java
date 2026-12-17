@@ -9,14 +9,21 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jconomy.storage.PreparableStorage;
 import org.jconomy.storage.SqlConnectionFactory;
+import org.jconomy.storage.SqliteMigrator;
 
-public class SqliteBalanceRepository implements BalanceRepository {
+public class SqliteBalanceRepository implements BalanceRepository, PreparableStorage {
 
     private final SqlConnectionFactory connectionFactory;
 
     public SqliteBalanceRepository(SqlConnectionFactory connectionFactory) {
         this.connectionFactory = connectionFactory;
+    }
+
+    @Override
+    public void prepareStorage() {
+        new SqliteMigrator(connectionFactory).migrate();
     }
 
     private static final String SELECT_AMOUNT_SQL = """

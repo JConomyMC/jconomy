@@ -227,4 +227,36 @@ class SqliteAccountRepositoryTests {
             throw new RuntimeException(ex);
         }
     }
+
+    // --- prepareStorage ---
+
+    @Test
+    void prepareStorage_makes_an_unprepared_database_usable() throws Exception {
+        SqlConnectionFactory unprepared = unpreparedDatabase();
+        try (var keepAlive = unprepared.createConnection()) {
+            var unpreparedRepository = new SqliteAccountRepository(unprepared);
+            var id = UUID.randomUUID();
+
+            unpreparedRepository.prepareStorage();
+            unpreparedRepository.upsert(new Account(id, "Alice"));
+
+            assertEquals("Alice", unpreparedRepository.getAccount(id).get().getName());
+        }
+    }
+
+    @Test
+    void prepareStorage_can_run_twice() {
+        var id = UUID.randomUUID();
+        repository.upsert(new Account(id, "Alice"));
+
+        repository.prepareStorage();
+        repository.prepareStorage();
+
+        assertEquals("Alice", repository.getAccount(id).get().getName());
+    }
+
+    private static SqlConnectionFactory unpreparedDatabase() {
+        var databaseUrl = "jdbc:sqlite:file:" + UUID.randomUUID() + "?mode=memory&cache=shared";
+        return () -> DriverManager.getConnection(databaseUrl);
+    }
 }
