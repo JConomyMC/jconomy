@@ -37,6 +37,11 @@ public class StartupConfigMigrator {
     }
 
     private static ConfigMigration toConfigMigration(JConomyConfigMigration migration) {
-        return config -> migration.apply(new DefaultJConomyConfig(() -> config, () -> { }));
+        return config -> migration.apply(new DefaultJConomyConfig(() -> config, StartupConfigMigrator::rejectSave));
+    }
+
+    private static void rejectSave() {
+        throw new IllegalStateException(
+                "A config migration must not save: JConomy saves config.yml after all config migrations have run.");
     }
 }
