@@ -24,4 +24,22 @@ class DefaultJConomyConfigTests {
 
         assertEquals(500, section.getInt("lru-limit", 10000));
     }
+
+    @Test
+    void set_stores_a_value_that_readers_see() {
+        var config = YamlConfigFixture.jconomyConfig("default-currency: gold");
+
+        config.set("storage.mysql.host", "db");
+
+        assertEquals("db", config.getString("storage.mysql.host"));
+    }
+
+    @Test
+    void set_with_null_removes_the_key() {
+        var config = YamlConfigFixture.jconomyConfig("default-currency: gold");
+
+        config.set("default-currency", null);
+
+        assertFalse(config.isSet("default-currency"));
+    }
 }
