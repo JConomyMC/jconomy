@@ -287,4 +287,36 @@ class SqliteBalanceRepositoryTests {
                     """, currency));
         }
     }
+
+    // --- prepareStorage ---
+
+    @Test
+    void prepareStorage_makes_an_unprepared_database_usable() throws Exception {
+        SqlConnectionFactory unprepared = unpreparedDatabase();
+        try (var keepAlive = unprepared.createConnection()) {
+            var unpreparedRepository = new SqliteBalanceRepository(unprepared);
+            var id = UUID.randomUUID();
+
+            unpreparedRepository.prepareStorage();
+            unpreparedRepository.assignAll(List.of(new BalanceAssignment(id, "world", "gold", BigDecimal.TEN)));
+
+            assertEquals(0, BigDecimal.TEN.compareTo(unpreparedRepository.get(id, "world", "gold").get()));
+        }
+    }
+
+    @Test
+    void prepareStorage_can_run_twice() {
+        var id = UUID.randomUUID();
+        repository.assignAll(List.of(new BalanceAssignment(id, "world", "gold", BigDecimal.TEN)));
+
+        repository.prepareStorage();
+        repository.prepareStorage();
+
+        assertEquals(0, BigDecimal.TEN.compareTo(repository.get(id, "world", "gold").get()));
+    }
+
+    private static SqlConnectionFactory unpreparedDatabase() {
+        var databaseUrl = "jdbc:sqlite:file:" + UUID.randomUUID() + "?mode=memory&cache=shared";
+        return () -> DriverManager.getConnection(databaseUrl);
+    }
 }
