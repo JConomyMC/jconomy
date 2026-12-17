@@ -55,11 +55,11 @@ public class JConomy extends JavaPlugin implements PluginContext {
         }
 
         try {
+            saveDefaultConfig();
             extensionManager.load();
             services = JConomyProviderFactory.buildServiceProvider(this, this, extensionManager);
             // Create scheduler outside DI container to prevent extension access/override
             periodicFlushScheduler = JConomyProviderFactory.createPeriodicFlushScheduler(services);
-            saveDefaultConfig();
             buildConfigMigrator().migrate(getConfig());
             saveConfig();
             services.getRequiredService(SqliteMigrator.class).migrate();
