@@ -9,6 +9,7 @@ Full API documentation is available as Javadoc.
 - Register custom services (storage backends, formatters, repositories) via dependency injection
 - Receive a callback once all services are ready via `onServicesReady()`
 - Keep your settings in JConomy's `config.yml` and migrate them between versions of your extension
+- Replace JConomy's storage, and prepare your own storage at startup
 
 ## Getting started
 
@@ -76,6 +77,12 @@ builder.addSingleton(JConomyConfigMigrationSequence.class,
 ```
 
 At startup, JConomy migrates its own keys, then runs every registered sequence in order, then saves `config.yml` once. Each migration runs once; the version path, a key your extension owns, records how many have been applied. Only add migrations to the end of a released sequence. A migration must not call `save`. If a migration fails, JConomy disables itself and leaves `config.yml` unchanged.
+
+## Storage
+
+To store accounts or balances elsewhere, register your own `AccountRepository` and `BalanceRepository` in `configureServices`. Your registration replaces JConomy's SQLite one, and JConomy doesn't create `jconomy.db` for a repository it doesn't use.
+
+If your storage needs preparing, such as creating or migrating a schema, have the repository implement `PreparableStorage`. At startup, after config migrations and before `onServicesReady`, JConomy calls `prepareStorage()` on each repository it uses that implements it. Do this work there, not in the constructor. If it throws, JConomy disables itself. Two repositories that share one database are each prepared, so preparation must tolerate running twice.
 
 ## Snapshots
 
