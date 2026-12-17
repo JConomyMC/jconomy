@@ -9,10 +9,12 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,6 +24,15 @@ class DefaultExtensionLoaderTests {
 
     @TempDir
     File tempDir;
+
+    private final List<LoadedExtension> loadedExtensions = new ArrayList<>();
+
+    @AfterEach
+    void closeExtensionClassLoaders() throws Exception {
+        for (var classLoader : loadedExtensions.stream().map(LoadedExtension::classLoader).distinct().toList()) {
+            classLoader.close();
+        }
+    }
 
     @Test
     void constructor_creates_extensions_folder_under_data_folder() {
@@ -54,7 +65,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 2, "expected two extensions to load from one jar");
         var distinctClassLoaders = loaded.stream().map(LoadedExtension::classLoader).distinct().count();
@@ -78,7 +89,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 1, "expected valid extension to load even when one class is malformed");
         var names = loaded.stream().map(le -> le.extension().getName()).toList();
@@ -103,7 +114,7 @@ class DefaultExtensionLoaderTests {
             List.of(FirstTestExtension.class.getName()));
 
         var loader = loaderFor(plugin);
-        loader.load();
+        load(loader);
 
         var loadingMessages = new ArrayList<String>();
         var captor = org.mockito.ArgumentCaptor.forClass(String.class);
@@ -139,7 +150,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
         var names = loaded.stream().map(le -> le.extension().getName()).toList();
 
         assertTrue(names.equals(List.of("first-test-extension")),
@@ -165,7 +176,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        loader.load();
+        load(loader);
 
         verify(logger).info("Loaded 1 extension(s) from 2 jar(s) (empty jars: 1)");
         }
@@ -189,7 +200,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 2, "expected both extensions to be loaded despite duplicate names");
         verify(logger).warning(contains("Duplicate extension name detected: duplicate-extension"));
@@ -214,7 +225,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        loader.load();
+        load(loader);
 
         verify(logger).info("Load diagnostics: empty jars=0, duplicate names=1, invalid names=0");
     }
@@ -235,7 +246,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 1, "expected extension with blank name to still load");
         verify(logger).warning(contains("Loaded extension reported blank name"));
@@ -257,7 +268,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 1, "expected extension with null name to still load");
         verify(logger).warning(contains("Loaded extension reported null name"));
@@ -283,7 +294,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        loader.load();
+        load(loader);
 
         verify(logger).info("Name diagnostics: invalid names=2");
     }
@@ -308,7 +319,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 2, "expected both null-name extensions to load");
         verify(logger, never()).warning(contains("Duplicate extension name detected: null"));
@@ -333,7 +344,7 @@ class DefaultExtensionLoaderTests {
 
         var loader = loaderFor(plugin);
 
-        var loaded = loader.load();
+        var loaded = load(loader);
 
         assertTrue(loaded.size() == 1, "expected only one discoverable extension");
         verify(logger).warning("No discoverable extensions found in jar: without-descriptor.jar");
@@ -431,6 +442,12 @@ class DefaultExtensionLoaderTests {
         public String getName() {
             return null;
         }
+    }
+
+    private Set<LoadedExtension> load(DefaultExtensionLoader loader) {
+        var loaded = loader.load();
+        loadedExtensions.addAll(loaded);
+        return loaded;
     }
 
     private DefaultExtensionLoader loaderFor(JavaPlugin plugin) {
