@@ -1,0 +1,22 @@
+name: Publish jconomy-extension-testing Snapshot
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'jconomy-extension-testing/**'
+      - 'pom.xml'
+      - '.github/workflows/snapshot.yml'
+      - '.github/workflows/snapshot-extension-testing.yml'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  snapshot:
+    uses: ./.github/workflows/snapshot.yml
+    with:
+      module: jconomy-extension-testing
+    secrets:
+      CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+      CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
