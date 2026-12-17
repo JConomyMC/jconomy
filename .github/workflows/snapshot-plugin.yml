@@ -1,0 +1,25 @@
+name: Publish jconomy-plugin Snapshot
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'jconomy-plugin/**'
+      - 'jconomy-impl/**'
+      - 'jconomy-api/**'
+      - 'bukkit-configuration-migration/**'
+      - 'pom.xml'
+      - '.github/workflows/snapshot.yml'
+      - '.github/workflows/snapshot-plugin.yml'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  snapshot:
+    uses: ./.github/workflows/snapshot.yml
+    with:
+      module: jconomy-plugin
+    secrets:
+      CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+      CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}

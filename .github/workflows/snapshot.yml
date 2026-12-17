@@ -36,6 +36,9 @@ jobs:
           curl -fsSL https://archive.apache.org/dist/maven/maven-3/3.9.11/binaries/apache-maven-3.9.11-bin.tar.gz | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/apache-maven-3.9.11/bin" >> "$GITHUB_PATH"
 
+      - name: Install the module and its in-repo dependencies
+        run: mvn --batch-mode install -pl ${{ inputs.module }} -am -DskipTests
+
       - name: Resolve snapshot version
         id: version
         run: |
