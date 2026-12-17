@@ -2,6 +2,9 @@ package org.jconomy.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.bukkit.configuration.MemoryConfiguration;
 import org.junit.jupiter.api.Test;
 
 class DefaultJConomyConfigTests {
@@ -63,6 +66,26 @@ class DefaultJConomyConfigTests {
         config.getSection("storage.mysql").getString("host");
 
         assertFalse(config.contains("storage"));
+    }
+
+    @Test
+    void save_runs_the_save_action() {
+        var saves = new AtomicInteger();
+        var config = new DefaultJConomyConfig(MemoryConfiguration::new, saves::incrementAndGet);
+
+        config.save();
+
+        assertEquals(1, saves.get());
+    }
+
+    @Test
+    void save_through_a_section_runs_the_save_action() {
+        var saves = new AtomicInteger();
+        var config = new DefaultJConomyConfig(MemoryConfiguration::new, saves::incrementAndGet);
+
+        config.getSection("storage.mysql").save();
+
+        assertEquals(1, saves.get());
     }
 
     @Test

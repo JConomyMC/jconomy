@@ -12,15 +12,21 @@ import com.jellyrekt.storage.configuration.ConfigurationSectionStorage;
 public class DefaultJConomyConfig extends ConfigurationSectionStorage implements JConomyConfig {
 
     private final BiConsumer<String, Object> writer;
+    private final Runnable saveAction;
 
-    public DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider) {
+    public DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider, Runnable saveAction) {
         super(configurationSectionProvider);
         this.writer = (path, value) -> getConfigurationSection().set(path, value);
+        this.saveAction = saveAction;
     }
 
-    private DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider, BiConsumer<String, Object> writer) {
+    private DefaultJConomyConfig(
+            ConfigurationSectionProvider configurationSectionProvider,
+            BiConsumer<String, Object> writer,
+            Runnable saveAction) {
         super(configurationSectionProvider);
         this.writer = writer;
+        this.saveAction = saveAction;
     }
 
     @Override
@@ -109,7 +115,12 @@ public class DefaultJConomyConfig extends ConfigurationSectionStorage implements
         return new DefaultJConomyConfig(() -> {
             var child = section.getConfigurationSection(path);
             return child != null ? child : new MemoryConfiguration();
-        }, (childPath, value) -> set(path + "." + childPath, value));
+        }, (childPath, value) -> set(path + "." + childPath, value), saveAction);
+    }
+
+    @Override
+    public void save() {
+        saveAction.run();
     }
 
 }
