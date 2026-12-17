@@ -1,13 +1,17 @@
 name: Publish Snapshot
 
 on:
-  push:
-    branches-ignore: [main]
-    paths:
-      - 'jconomy-api/**'
-      - 'jconomy-extension-testing/**'
-      - 'pom.xml'
-  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      module:
+        description: The module to publish, as a Maven -pl selector. jconomy-parent is published with it.
+        required: true
+        type: string
+    secrets:
+      CENTRAL_USERNAME:
+        required: true
+      CENTRAL_TOKEN:
+        required: true
 
 permissions: {}
 
@@ -35,7 +39,7 @@ jobs:
       - name: Resolve snapshot version
         id: version
         run: |
-          BASE=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout -pl jconomy-api | sed 's/-SNAPSHOT$//')
+          BASE=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout -pl ${{ inputs.module }} | sed 's/-SNAPSHOT$//')
           snapshot_version="${BASE}-SNAPSHOT"
           echo "snapshot_version=$snapshot_version" >> "$GITHUB_OUTPUT"
 
@@ -44,10 +48,10 @@ jobs:
           mvn --batch-mode versions:set
           -DnewVersion=${{ steps.version.outputs.snapshot_version }}
           -DgenerateBackupPoms=false
-          -pl jconomy-api
+          -pl ${{ inputs.module }}
 
       - name: Deploy snapshot
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
-        run: mvn --batch-mode deploy -pl .,jconomy-api,jconomy-extension-testing
+        run: mvn --batch-mode deploy -pl .,${{ inputs.module }}
