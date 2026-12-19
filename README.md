@@ -226,6 +226,29 @@ JConomyTestServer server = JConomyTestServer.builder("mysql-storage")
 
 Extension jars are copied into `plugins/JConomy/extensions/`. The YAML becomes `plugins/JConomy/config.yml`; keys it leaves out keep JConomy's defaults.
 
+When an extension needs another service, such as a database, the test runs that service itself, for example with a Testcontainers module. Put the service and the server on one Docker network, and point the extension's settings at the service's network alias:
+
+```java
+try (Network network = Network.newNetwork();
+     MySQLContainer mysql = new MySQLContainer("mysql:8.4").withNetwork(network).withNetworkAliases("db")) {
+    mysql.start();
+    JConomyTestServer server = JConomyTestServer.builder("mysql-storage")
+            .jconomyJar(jconomyJar)
+            .extensionJars(extensionJar)
+            .dockerNetwork(network.getId())
+            .jconomyConfig("""
+                    storage:
+                      mysql:
+                        host: db
+                        port: 3306
+                    """)
+            .start();
+    // run commands, then stop the server before the service
+}
+```
+
+The test reaches the same service from the host through its mapped port (for MySQL, `mysql.getJdbcUrl()`), to seed data or check what the extension wrote.
+
 Outside this repository, depend on the snapshot from Maven Central's snapshot repository. It's snapshot-only until its first release.
 
 ```xml
