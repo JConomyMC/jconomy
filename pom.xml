@@ -44,6 +44,7 @@
         <module>jconomy-api</module>
         <module>jconomy-impl</module>
         <module>jconomy-extension-testing</module>
+        <module>vault-account-lock-tests</module>
         <module>jconomy-plugin</module>
     </modules>
 

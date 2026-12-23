@@ -4,6 +4,8 @@ import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.execution.CommandExecutionHandler;
 
+import org.jconomy.accounts.AccountBusyException;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.economy.EconomyConfig;
 
@@ -12,14 +14,20 @@ public class BalanceSetCommandHandler implements CommandExecutionHandler<Command
     private final BalanceAccess balanceAccess;
     private final EconomyConfig economyConfig;
     private final AdminArgumentParser argumentParser;
+    private final AccountLocks accountLocks;
+    private final BusyAccountReporter busyAccountReporter;
 
     public BalanceSetCommandHandler(
             BalanceAccess balanceAccess,
             EconomyConfig economyConfig,
-            AdminArgumentParser argumentParser) {
+            AdminArgumentParser argumentParser,
+            AccountLocks accountLocks,
+            BusyAccountReporter busyAccountReporter) {
         this.balanceAccess = balanceAccess;
         this.economyConfig = economyConfig;
         this.argumentParser = argumentParser;
+        this.accountLocks = accountLocks;
+        this.busyAccountReporter = busyAccountReporter;
     }
 
     public void execute(CommandContext<CommandSender> context) {
@@ -37,8 +45,12 @@ public class BalanceSetCommandHandler implements CommandExecutionHandler<Command
         if (amount == null) return;
 
         var world = economyConfig.getDefaultWorldName();
-        balanceAccess.set(player.getUniqueId(), world, currency, amount);
-
-        sender.sendMessage("Set " + playerName + "'s " + currency + " balance to " + amount.toPlainString());
+        try {
+            accountLocks.withLock(player.getUniqueId(), () ->
+                    balanceAccess.set(player.getUniqueId(), world, currency, amount));
+            sender.sendMessage("Set " + playerName + "'s " + currency + " balance to " + amount.toPlainString());
+        } catch (AccountBusyException ex) {
+            busyAccountReporter.report(sender, playerName, ex);
+        }
     }
 }
