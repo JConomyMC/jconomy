@@ -1,10 +1,13 @@
 package org.jconomy;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -74,6 +77,17 @@ public class EconomyImp implements Economy {
     @Override
     public boolean hasMultiCurrencySupport() {
         return true;
+    }
+
+    @Override
+    public boolean supportsAccountLock() {
+        return true;
+    }
+
+    @Override
+    public <T> T withAccountLock(String pluginName, UUID accountID, Duration timeout, Supplier<T> callback)
+            throws TimeoutException, InterruptedException {
+        return callback.get();
     }
 
     @Override
