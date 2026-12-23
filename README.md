@@ -365,3 +365,34 @@ Persistent cache artifacts are not deleted by run cleanup.
 - Server exits during startup: the test fails as soon as the container stops. Read `logs/latest.log` in the run workspace, which is kept after a failure.
 - Lock file placeholders still present: integration run fails before download/build steps.
 - Missing plugin artifact: verify package output exists for the plugin module.
+
+## Account Lock Tests
+
+`vault-account-lock-tests` checks a VaultUnlocked economy provider against the rules for `Economy.withAccountLock`. It doesn't depend on JConomy, so any provider can use it. JConomy runs it against its own economy.
+
+Extend `AccountLockTests` and supply the economy to test:
+
+```java
+class MyEconomyAccountLockTests extends AccountLockTests {
+
+    private final Economy economy = new MyEconomy();
+
+    @Override
+    protected Economy economy() {
+        return economy;
+    }
+}
+```
+
+If the provider also has an economy for the legacy Vault API, override `legacyEconomy()` to check that too. The legacy tests are skipped otherwise. Changes the provider makes itself, such as its commands, can't be reached through the API, so the provider tests those on its own.
+
+The tests need JUnit 6 and Java 17. The provider's build supplies `VaultUnlockedAPI` and the Bukkit API. The artifact is snapshot-only until its first release, in the same repository as `jconomy-extension-testing` above:
+
+```xml
+<dependency>
+    <groupId>org.jconomy</groupId>
+    <artifactId>vault-account-lock-tests</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <scope>test</scope>
+</dependency>
+```
