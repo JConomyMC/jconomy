@@ -7,7 +7,6 @@ on:
       - 'jconomy-plugin/**'
       - 'jconomy-impl/**'
       - 'jconomy-api/**'
-      - 'bukkit-configuration-migration/**'
       - 'pom.xml'
       - '.github/workflows/snapshot.yml'
       - '.github/workflows/snapshot-plugin.yml'
