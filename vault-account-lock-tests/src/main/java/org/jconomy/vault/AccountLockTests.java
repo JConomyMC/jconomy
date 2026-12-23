@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -21,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import org.bukkit.OfflinePlayer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,6 +52,16 @@ public abstract class AccountLockTests {
      * @return the economy to test
      */
     protected abstract Economy economy();
+
+    /**
+     * Returns the provider's economy for the legacy Vault API, backed by the same accounts as
+     * {@link #economy()}. The tests that need it are skipped if it's empty.
+     *
+     * @return the legacy economy, or empty if the provider has none
+     */
+    protected Optional<net.milkbowl.vault.economy.Economy> legacyEconomy() {
+        return Optional.empty();
+    }
 
     @Test
     void supportsAccountLock_returns_true() {
@@ -344,6 +357,42 @@ public abstract class AccountLockTests {
         });
     }
 
+    @ParameterizedTest
+    @EnumSource
+    void a_legacy_change_from_another_thread_waits_until_the_callback_completes(LegacyAccountChange change)
+            throws Exception {
+        var legacy = requireLegacyEconomy();
+        var player = playerFor(change);
+        var before = LegacyAccountState.of(legacy, player);
+
+        var waiting = economy().withAccountLock(PLUGIN, player.getUniqueId(), LONG_TIMEOUT, () -> {
+            var changing = BackgroundCall.start(() -> change.apply(legacy, player));
+            changing.assertWaits("Legacy " + change);
+            assertEquals(before, LegacyAccountState.of(legacy, player));
+            return changing;
+        });
+
+        assertTrue(waiting.result(), "Legacy " + change + " failed after the callback completed");
+        assertNotEquals(before, LegacyAccountState.of(legacy, player));
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void a_callback_changes_the_account_it_locks_through_the_legacy_api(LegacyAccountChange change)
+            throws Exception {
+        var legacy = requireLegacyEconomy();
+        var player = playerFor(change);
+        var before = LegacyAccountState.of(legacy, player);
+
+        var changed = economy().withAccountLock(PLUGIN, player.getUniqueId(), LONG_TIMEOUT, () -> {
+            assertTrue(change.apply(legacy, player), "Legacy " + change + " failed inside the callback");
+            return LegacyAccountState.of(legacy, player);
+        });
+
+        assertNotEquals(before, changed);
+        assertEquals(changed, LegacyAccountState.of(legacy, player));
+    }
+
     private HeldLock holdLock(UUID account) throws Exception {
         return HeldLock.acquire(economy(), PLUGIN, account, LONG_TIMEOUT);
     }
@@ -376,6 +425,17 @@ public abstract class AccountLockTests {
 
     private UUID accountFor(AccountChange change) {
         return change == AccountChange.CREATE ? UUID.randomUUID() : createFundedAccount();
+    }
+
+    private net.milkbowl.vault.economy.Economy requireLegacyEconomy() {
+        var legacy = legacyEconomy();
+        assumeTrue(legacy.isPresent(), "The provider has no legacy economy");
+        return legacy.get();
+    }
+
+    private OfflinePlayer playerFor(LegacyAccountChange change) {
+        var account = change == LegacyAccountChange.CREATE ? UUID.randomUUID() : createFundedAccount();
+        return TestPlayer.withAccount(account, nameFor(account));
     }
 
     private UUID createFundedAccount() {
