@@ -31,6 +31,14 @@
             <id>codemc-creatorfromhell</id>
             <url>https://repo.codemc.io/repository/creatorfromhell/</url>
         </repository>
+
+        <repository>
+            <id>central-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+        </repository>
     </repositories>
 
     <dependencies>
@@ -48,8 +56,8 @@
 
         <dependency>
             <groupId>com.jellyrekt</groupId>
-            <artifactId>bukkit-configuration-migration</artifactId>
-            <version>1.0-SNAPSHOT</version>
+            <artifactId>config-migration</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
         </dependency>
 
         <dependency>
@@ -180,6 +188,10 @@
                         </goals>
                         <configuration>
                             <relocations>
+                                <relocation>
+                                    <pattern>com.jellyrekt.configuration</pattern>
+                                    <shadedPattern>org.jconomy.com.jellyrekt.configuration</shadedPattern>
+                                </relocation>
                                 <relocation>
                                     <pattern>com.jellyrekt.storage</pattern>
                                     <shadedPattern>org.jconomy.com.jellyrekt.storage</shadedPattern>

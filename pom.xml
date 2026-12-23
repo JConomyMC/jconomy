@@ -40,7 +40,6 @@
     </developers>
 
     <modules>
-        <module>bukkit-configuration-migration</module>
         <module>jconomy-api</module>
         <module>jconomy-impl</module>
         <module>jconomy-extension-testing</module>
