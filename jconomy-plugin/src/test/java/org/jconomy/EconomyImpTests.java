@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 
 import org.jconomy.accounts.Account;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
@@ -65,7 +66,7 @@ class EconomyImpTests {
 
     private EconomyImp economyWithConfig(String yaml) {
         return new EconomyImp(pluginContext, logger, currencyFormatter, YamlConfigFixture.economyConfig(yaml),
-                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess));
+                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess), new AccountLocks());
     }
 
     // --- default currency names ---

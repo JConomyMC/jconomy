@@ -18,6 +18,7 @@ import org.jconomy.config.economy.EconomyConfig;
 import org.jconomy.config.economy.EconomyConfig.CurrencyOptions;
 import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.presentation.CurrencyFormatter;
 
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
@@ -33,9 +34,11 @@ public class EconomyImp implements Economy {
     private final CachedAccountRepository accountAccess;
     private final BalanceAccess balanceAccess;
     private final AccountDeleter accountDeleter;
+    private final AccountLocks accountLocks;
 
     public EconomyImp(PluginContext plugin, Logger logger, CurrencyFormatter currencyFormatter, EconomyConfig config,
-            CachedAccountRepository accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter) {
+            CachedAccountRepository accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter,
+            AccountLocks accountLocks) {
         this.plugin = plugin;
         this.logger = logger;
         this.currencyFormatter = currencyFormatter;
@@ -43,6 +46,7 @@ public class EconomyImp implements Economy {
         this.accountAccess = accountAccess;
         this.balanceAccess = balanceAccess;
         this.accountDeleter = accountDeleter;
+        this.accountLocks = accountLocks;
     }
 
     private String currencyOrDefault(String currency) {
@@ -87,7 +91,7 @@ public class EconomyImp implements Economy {
     @Override
     public <T> T withAccountLock(String pluginName, UUID accountID, Duration timeout, Supplier<T> callback)
             throws TimeoutException, InterruptedException {
-        return callback.get();
+        return accountLocks.withLock(accountID, timeout, callback);
     }
 
     @Override

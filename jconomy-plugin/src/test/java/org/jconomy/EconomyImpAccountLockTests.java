@@ -7,6 +7,7 @@ import java.util.logging.Logger;
 import org.junit.jupiter.api.BeforeEach;
 
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.balances.DefaultBalanceAccess;
@@ -40,7 +41,7 @@ class EconomyImpAccountLockTests extends AccountLockTests {
         var accountAccess = CachedAccountRepositoryFixture.over(new InMemoryAccountRepository());
         var balanceAccess = new DefaultBalanceAccess(new LruBalanceCache(cacheConfig), new InMemoryBalanceRepository());
         economy = new EconomyImp(mock(PluginContext.class), logger, mock(CurrencyFormatter.class), config,
-                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess));
+                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess), new AccountLocks());
     }
 
     @Override
