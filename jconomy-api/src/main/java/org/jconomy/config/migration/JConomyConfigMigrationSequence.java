@@ -20,8 +20,9 @@ import java.util.List;
  * At startup, after migrating its own keys, JConomy runs every registered sequence in
  * registration order. Each migration runs once: its position in the sequence, starting
  * at 1, is stored under the version path after it succeeds, and later startups skip it.
- * The version path must be a key the extension owns. If a migration throws, JConomy
- * disables itself without saving {@code config.yml}.
+ * The version path must be a key the extension owns. If a migration throws, or the stored
+ * version is higher than the number of migrations, as after a downgrade, JConomy disables
+ * itself without saving {@code config.yml}.
  * </p>
  */
 public final class JConomyConfigMigrationSequence {
