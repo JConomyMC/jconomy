@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -20,15 +21,18 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import org.jconomy.accounts.Account;
+import org.jconomy.accounts.AccountBusyException;
 import org.jconomy.accounts.AccountDeleter;
 import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
+import org.jconomy.accounts.LockedAccount;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.YamlConfigFixture;
 import org.jconomy.presentation.CurrencyFormatter;
 
+import net.milkbowl.vault2.economy.EconomyResponse;
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
 
 class EconomyImpTests {
@@ -40,6 +44,7 @@ class EconomyImpTests {
     private InMemoryAccountRepository accounts;
     private CachedAccountRepository accountAccess;
     private BalanceAccess balanceAccess;
+    private AccountLocks accountLocks;
     private EconomyImp economy;
 
     @BeforeEach
@@ -53,6 +58,7 @@ class EconomyImpTests {
         accounts = new InMemoryAccountRepository();
         accountAccess = CachedAccountRepositoryFixture.over(accounts);
         balanceAccess = mock(BalanceAccess.class);
+        accountLocks = new AccountLocks(Duration.ofMillis(10));
         economy = economyWithConfig("""
                 default-currency: gold
                 default-world: default
@@ -66,7 +72,7 @@ class EconomyImpTests {
 
     private EconomyImp economyWithConfig(String yaml) {
         return new EconomyImp(pluginContext, logger, currencyFormatter, YamlConfigFixture.economyConfig(yaml),
-                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess), new AccountLocks());
+                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess, accountLocks), accountLocks);
     }
 
     // --- default currency names ---
@@ -524,6 +530,93 @@ class EconomyImpTests {
     void accountSupportsCurrency_returns_false_for_unknown_currency() {
 
         assertFalse(economy.accountSupportsCurrency("plugin", UUID.randomUUID(), "diamonds", "world"));
+    }
+
+    // --- busy accounts ---
+
+    @Test
+    void set_returns_failure_with_current_balance_and_logs_when_account_is_busy() {
+        var id = storedAccount();
+        when(balanceAccess.get(id, "world", "gold")).thenReturn(Optional.of(BigDecimal.valueOf(50)));
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            var response = economy.set("plugin", id, "world", "gold", BigDecimal.TEN);
+
+            assertBusy(response, BigDecimal.valueOf(50), "plugin called set but it failed");
+        }
+        verify(balanceAccess, never()).set(any(), any(), any(), any());
+    }
+
+    @Test
+    void deposit_returns_failure_with_current_balance_and_logs_when_account_is_busy() {
+        var id = storedAccount();
+        when(balanceAccess.get(id, "world", "gold")).thenReturn(Optional.of(BigDecimal.valueOf(50)));
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            var response = economy.deposit("plugin", id, "world", "gold", BigDecimal.TEN);
+
+            assertBusy(response, BigDecimal.valueOf(50), "plugin called deposit but it failed");
+        }
+        verify(balanceAccess, never()).adjust(any(), any(), any(), any());
+    }
+
+    private void assertBusy(EconomyResponse response, BigDecimal balance, String logged) {
+        assertEquals(ResponseType.FAILURE, response.type);
+        assertEquals(BigDecimal.ZERO, response.amount);
+        assertEquals(balance, response.balance);
+        assertTrue(response.errorMessage.contains("is busy"));
+        assertLoggedBusy(logged);
+    }
+
+    @Test
+    void createAccount_returns_false_when_account_is_busy() {
+        var id = UUID.randomUUID();
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            assertFalse(economy.createAccount(id, "Alice", true));
+        }
+        assertTrue(accounts.getAccount(id).isEmpty());
+    }
+
+    @Test
+    void renameAccount_returns_false_and_logs_when_account_is_busy() {
+        var id = storedAccount();
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            assertFalse(economy.renameAccount("plugin", id, "Bob"));
+        }
+        assertEquals(Optional.of("Alice"), economy.getAccountName(id));
+        assertLoggedBusy("plugin called renameAccount but it failed");
+    }
+
+    @Test
+    void deleteAccount_returns_false_and_logs_when_account_is_busy() {
+        var id = storedAccount();
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            assertFalse(economy.deleteAccount("plugin", id));
+        }
+        verify(balanceAccess, never()).deleteByAccount(any(), any());
+        assertLoggedBusy("plugin called deleteAccount but it failed");
+    }
+
+    @Test
+    void reads_do_not_wait_for_a_busy_account() {
+        var id = storedAccount();
+        when(balanceAccess.get(id, "default", "gold")).thenReturn(Optional.of(BigDecimal.TEN));
+        try (var account = LockedAccount.lock(accountLocks, id)) {
+            assertEquals(BigDecimal.TEN, economy.balance("plugin", id));
+            assertTrue(economy.has("plugin", id, BigDecimal.ONE));
+            assertTrue(economy.hasAccount(id));
+        }
+        assertTrue(logHandler.warnings.isEmpty());
+    }
+
+    private UUID storedAccount() {
+        var id = UUID.randomUUID();
+        accounts.store(new Account(id, "Alice"));
+        return id;
+    }
+
+    private void assertLoggedBusy(String message) {
+        var warning = logHandler.singleWarning();
+        assertEquals(message, warning.getMessage());
+        assertInstanceOf(AccountBusyException.class, warning.getThrown());
     }
 
     private static class CapturingLogHandler extends Handler {

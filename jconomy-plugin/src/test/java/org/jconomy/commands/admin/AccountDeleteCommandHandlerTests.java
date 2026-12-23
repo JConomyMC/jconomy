@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 
 import org.jconomy.accounts.Account;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepositoryFixture;
 import org.jconomy.accounts.InMemoryAccountRepository;
 import org.jconomy.balances.BalanceAccess;
@@ -40,7 +41,7 @@ class AccountDeleteCommandHandlerTests {
         sender = mock(CommandSender.class);
         context = mock(CommandContext.class);
         when(context.sender()).thenReturn(sender);
-        handler = new AccountDeleteCommandHandler(new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess), new AdminArgumentParser(playerResolver, YamlConfigFixture.economyConfig("")));
+        handler = new AccountDeleteCommandHandler(new AccountDeleter(CachedAccountRepositoryFixture.over(accounts), balanceAccess, new AccountLocks()), new AdminArgumentParser(playerResolver, YamlConfigFixture.economyConfig("")));
     }
 
     @Test

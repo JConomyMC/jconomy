@@ -2,6 +2,7 @@ package org.jconomy;
 
 import static org.mockito.Mockito.mock;
 
+import java.time.Duration;
 import java.util.logging.Logger;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -40,8 +41,9 @@ class EconomyImpAccountLockTests extends AccountLockTests {
         var cacheConfig = new CacheConfig(YamlConfigFixture.jconomyConfig("cache: {lru-limit: 100}"));
         var accountAccess = CachedAccountRepositoryFixture.over(new InMemoryAccountRepository());
         var balanceAccess = new DefaultBalanceAccess(new LruBalanceCache(cacheConfig), new InMemoryBalanceRepository());
+        var accountLocks = new AccountLocks(Duration.ofSeconds(2));
         economy = new EconomyImp(mock(PluginContext.class), logger, mock(CurrencyFormatter.class), config,
-                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess), new AccountLocks());
+                accountAccess, balanceAccess, new AccountDeleter(accountAccess, balanceAccess, accountLocks), accountLocks);
     }
 
     @Override

@@ -68,7 +68,7 @@ public class JConomyProviderFactory {
         builder.addSingleton(LruAccountCache.class);
         builder.addSingleton(CachedAccountRepository.class);
         registerBalances(builder);
-        builder.addSingleton(AccountLocks.class);
+        builder.addSingleton(AccountLocks.class, new AccountLocks());
         builder.addSingleton(AccountDeleter.class);
         builder.addSingleton(Economy.class, EconomyImp.class);
         builder.addSingleton(LegacyResponseMapper.class);
