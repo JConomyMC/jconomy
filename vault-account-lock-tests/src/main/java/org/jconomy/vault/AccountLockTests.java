@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -18,10 +19,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import net.milkbowl.vault2.economy.Economy;
@@ -243,6 +246,104 @@ public abstract class AccountLockTests {
         });
     }
 
+    @ParameterizedTest
+    @EnumSource
+    void a_change_from_another_thread_waits_until_the_callback_completes(AccountChange change) throws Exception {
+        var account = accountFor(change);
+        var before = stateOf(account);
+
+        var waiting = economy().withAccountLock(PLUGIN, account, LONG_TIMEOUT, () -> {
+            var changing = BackgroundCall.start(() -> change.apply(economy(), PLUGIN, account));
+            changing.assertWaits(change.name());
+            assertEquals(before, stateOf(account));
+            return changing;
+        });
+
+        assertTrue(waiting.result(), change + " failed after the callback completed");
+        assertNotEquals(before, stateOf(account));
+    }
+
+    @Test
+    void a_change_in_any_world_and_currency_waits_until_the_callback_completes() throws Exception {
+        var account = createFundedAccount();
+
+        var waiting = economy().withAccountLock(PLUGIN, account, LONG_TIMEOUT, () ->
+                economy().currencies().stream().map(currency -> {
+                    var changing = BackgroundCall.start(
+                            () -> economy().deposit(PLUGIN, account, "another_world", currency, BigDecimal.TEN));
+                    changing.assertWaits("A deposit of " + currency + " in another world");
+                    return changing;
+                }).toList());
+
+        for (var changing : waiting) {
+            changing.result();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void a_callback_changes_the_account_it_locks(AccountChange change) throws Exception {
+        var account = accountFor(change);
+        var before = stateOf(account);
+
+        var changed = economy().withAccountLock(PLUGIN, account, LONG_TIMEOUT, () -> {
+            assertTrue(change.apply(economy(), PLUGIN, account), change + " failed inside the callback");
+            return stateOf(account);
+        });
+
+        assertNotEquals(before, changed);
+        assertEquals(changed, stateOf(account));
+    }
+
+    @Test
+    void callbacks_that_check_the_balance_before_withdrawing_never_overdraw() throws Exception {
+        var account = createFundedAccount();
+        var withdrawals = new AtomicInteger();
+        var callers = Stream.generate(() -> BackgroundCall.start(() -> {
+            for (int i = 0; i < 25; i++) {
+                if (withdrawIfCovered(account)) withdrawals.incrementAndGet();
+            }
+            return null;
+        })).limit(8).toList();
+
+        for (var caller : callers) {
+            caller.result();
+        }
+
+        assertEquals(10, withdrawals.get());
+        assertEquals("0", stateOf(account).balance());
+    }
+
+    private boolean withdrawIfCovered(UUID account) {
+        return lock(account, LONG_TIMEOUT, () -> {
+            var covered = economy().has(PLUGIN, account, BigDecimal.TEN);
+            Thread.yield();
+            return covered && economy().withdraw(PLUGIN, account, BigDecimal.TEN).transactionSuccess();
+        });
+    }
+
+    @Test
+    void callbacks_that_change_each_others_accounts_both_complete() throws Exception {
+        var account = createFundedAccount();
+        var other = createFundedAccount();
+        var bothRunning = new CountDownLatch(2);
+
+        var first = lockThenDeposit(account, other, bothRunning);
+        var second = lockThenDeposit(other, account, bothRunning);
+
+        assertEquals(first.result() ? "110" : "100", stateOf(other).balance());
+        assertEquals(second.result() ? "110" : "100", stateOf(account).balance());
+        assertLockIsFree(account);
+        assertLockIsFree(other);
+    }
+
+    private BackgroundCall<Boolean> lockThenDeposit(UUID account, UUID other, CountDownLatch bothRunning) {
+        return lockInBackground(account, () -> {
+            meet(bothRunning);
+            return economy().deposit(PLUGIN, other, BigDecimal.TEN).transactionSuccess();
+        });
+    }
+
     private HeldLock holdLock(UUID account) throws Exception {
         return HeldLock.acquire(economy(), PLUGIN, account, LONG_TIMEOUT);
     }
@@ -271,6 +372,21 @@ public abstract class AccountLockTests {
         } catch (InterruptedException ex) {
             throw new AssertionError(ex);
         }
+    }
+
+    private UUID accountFor(AccountChange change) {
+        return change == AccountChange.CREATE ? UUID.randomUUID() : createFundedAccount();
+    }
+
+    private UUID createFundedAccount() {
+        var account = createAccount();
+        assertTrue(economy().set(PLUGIN, account, new BigDecimal(100)).transactionSuccess(),
+                "The test's account wasn't funded");
+        return account;
+    }
+
+    private AccountState stateOf(UUID account) {
+        return AccountState.of(economy(), PLUGIN, account);
     }
 
     private UUID createAccount() {
