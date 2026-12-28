@@ -39,9 +39,6 @@ import org.jconomy.storage.DefaultFlushRegistry;
 import org.jconomy.storage.FlushRegistry;
 import org.jconomy.storage.PeriodicFlushScheduler;
 
-import com.jellyrekt.storage.configuration.file.FileConfigurationProvider;
-import com.jellyrekt.storage.configuration.file.javaplugin.JavaPluginConfigurationProvider;
-
 import net.milkbowl.vault2.economy.Economy;
 
 public class JConomyProviderFactory {
@@ -95,13 +92,6 @@ public class JConomyProviderFactory {
                 sp.getRequiredService(AccountCreateCommandHandler.class),
                 sp.getRequiredService(AccountDeleteCommandHandler.class)));
         registerConfig(builder);
-        builder.addSingletonFactory(FileConfigurationProvider.class, sp -> {
-            try {
-                return new JavaPluginConfigurationProvider(sp.getRequiredService(JavaPlugin.class));
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to create config provider", e);
-            }
-        });
         extensionManager.configureServices(builder);
     }
 
