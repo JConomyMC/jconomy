@@ -18,8 +18,10 @@ import org.jconomy.commands.admin.BalanceCommandRegistrar;
 import org.jconomy.commands.admin.BalanceGetCommandHandler;
 import org.jconomy.commands.admin.BalanceRemoveCommandHandler;
 import org.jconomy.commands.admin.BalanceSetCommandHandler;
+import org.jconomy.commands.admin.BusyAccountReporter;
 import org.jconomy.commands.CommandManagerFactory;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepository;
 import org.jconomy.accounts.LruAccountCache;
 import org.jconomy.balances.BalanceAccess;
@@ -67,6 +69,7 @@ public class JConomyProviderFactory {
         builder.addSingleton(LruAccountCache.class);
         builder.addSingleton(CachedAccountRepository.class);
         registerBalances(builder);
+        builder.addSingleton(AccountLocks.class, new AccountLocks());
         builder.addSingleton(AccountDeleter.class);
         builder.addSingleton(Economy.class, EconomyImp.class);
         builder.addSingleton(LegacyResponseMapper.class);
@@ -76,6 +79,7 @@ public class JConomyProviderFactory {
                 sp.getRequiredService(JavaPlugin.class).getServer().getScheduler());
         builder.addSingleton(PlayerJoinListener.class);
         builder.addSingleton(AdminArgumentParser.class);
+        builder.addSingleton(BusyAccountReporter.class);
         builder.addSingleton(BalanceGetCommandHandler.class);
         builder.addSingleton(BalanceSetCommandHandler.class);
         builder.addSingleton(BalanceAddCommandHandler.class);

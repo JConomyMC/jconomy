@@ -1,10 +1,14 @@
 package org.jconomy;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -14,7 +18,9 @@ import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.economy.EconomyConfig;
 import org.jconomy.config.economy.EconomyConfig.CurrencyOptions;
 import org.jconomy.accounts.CachedAccountRepository;
+import org.jconomy.accounts.AccountBusyException;
 import org.jconomy.accounts.AccountDeleter;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.presentation.CurrencyFormatter;
 
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
@@ -30,9 +36,11 @@ public class EconomyImp implements Economy {
     private final CachedAccountRepository accountAccess;
     private final BalanceAccess balanceAccess;
     private final AccountDeleter accountDeleter;
+    private final AccountLocks accountLocks;
 
     public EconomyImp(PluginContext plugin, Logger logger, CurrencyFormatter currencyFormatter, EconomyConfig config,
-            CachedAccountRepository accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter) {
+            CachedAccountRepository accountAccess, BalanceAccess balanceAccess, AccountDeleter accountDeleter,
+            AccountLocks accountLocks) {
         this.plugin = plugin;
         this.logger = logger;
         this.currencyFormatter = currencyFormatter;
@@ -40,6 +48,7 @@ public class EconomyImp implements Economy {
         this.accountAccess = accountAccess;
         this.balanceAccess = balanceAccess;
         this.accountDeleter = accountDeleter;
+        this.accountLocks = accountLocks;
     }
 
     private String currencyOrDefault(String currency) {
@@ -74,6 +83,17 @@ public class EconomyImp implements Economy {
     @Override
     public boolean hasMultiCurrencySupport() {
         return true;
+    }
+
+    @Override
+    public boolean supportsAccountLock() {
+        return true;
+    }
+
+    @Override
+    public <T> T withAccountLock(String pluginName, UUID accountID, Duration timeout, Supplier<T> callback)
+            throws TimeoutException, InterruptedException {
+        return accountLocks.withLock(accountID, timeout, callback);
     }
 
     @Override
@@ -150,9 +170,11 @@ public class EconomyImp implements Economy {
     @Override
     public boolean createAccount(UUID accountId, String name, String worldName, boolean isPlayerAccount) {
         try {
-            if (accountAccess.getAccount(accountId).isPresent()) return false;
-            accountAccess.save(new Account(accountId, name));
-            return true;
+            return accountLocks.withLock(accountId, () -> {
+                if (accountAccess.getAccount(accountId).isPresent()) return false;
+                accountAccess.save(new Account(accountId, name));
+                return true;
+            });
         } catch (Exception ex) {
             var message = String.format("Unable to create account(accountId='%s',name='%s'): %s",
                     accountId, name, ex.getMessage());
@@ -227,20 +249,10 @@ public class EconomyImp implements Economy {
     
     @Override
     public EconomyResponse set(String pluginName, UUID accountID, String worldName, String currency, BigDecimal amount) {
-        var resolvedWorld = worldNameOrDefault(worldName);
-        var resolvedCurrency = currencyOrDefault(currency);
-        BigDecimal balance = null;
-        try {
-            balance = getBalance(pluginName, accountID, resolvedWorld, resolvedCurrency);
-            if (accountAccess.getAccount(accountID).isEmpty()) {
-                return new EconomyResponse(BigDecimal.ZERO, balance, ResponseType.FAILURE, "Account not found");
-            }
-            var newBalance = balanceAccess.set(accountID, resolvedWorld, resolvedCurrency, amount);
+        return changeBalance(pluginName, "set", accountID, worldName, currency, (world, resolvedCurrency) -> {
+            var newBalance = balanceAccess.set(accountID, world, resolvedCurrency, amount);
             return new EconomyResponse(newBalance, newBalance, ResponseType.SUCCESS, "");
-        } catch (Exception ex) {
-            logger.log(Level.WARNING, String.format("%s called set but it failed", pluginName), ex);
-            return new EconomyResponse(BigDecimal.ZERO, balance, ResponseType.FAILURE, ex.getMessage());
-        }
+        });
     }
 
     @Override
@@ -279,20 +291,42 @@ public class EconomyImp implements Economy {
 
     private EconomyResponse adjust(String pluginName, String calledMethod, UUID accountId, String worldName,
             String currency, BigDecimal requestedAmount, BigDecimal delta) {
+        return changeBalance(pluginName, calledMethod, accountId, worldName, currency, (world, resolvedCurrency) -> {
+            var newBalance = balanceAccess.adjust(accountId, world, resolvedCurrency, delta);
+            return new EconomyResponse(requestedAmount, newBalance, ResponseType.SUCCESS, "");
+        });
+    }
+
+    private EconomyResponse changeBalance(String pluginName, String calledMethod, UUID accountId, String worldName,
+            String currency, BiFunction<String, String, EconomyResponse> change) {
         var resolvedWorld = worldNameOrDefault(worldName);
         var resolvedCurrency = currencyOrDefault(currency);
+        try {
+            return accountLocks.withLock(accountId, () ->
+                    changeLockedBalance(pluginName, calledMethod, accountId, resolvedWorld, resolvedCurrency, change));
+        } catch (AccountBusyException ex) {
+            var balance = getBalance(pluginName, accountId, resolvedWorld, resolvedCurrency);
+            return failedChange(pluginName, calledMethod, balance, ex);
+        }
+    }
+
+    private EconomyResponse changeLockedBalance(String pluginName, String calledMethod, UUID accountId, String world,
+            String currency, BiFunction<String, String, EconomyResponse> change) {
         BigDecimal balance = null;
         try {
-            balance = getBalance(pluginName, accountId, resolvedWorld, resolvedCurrency);
+            balance = getBalance(pluginName, accountId, world, currency);
             if (accountAccess.getAccount(accountId).isEmpty()) {
                 return new EconomyResponse(BigDecimal.ZERO, balance, ResponseType.FAILURE, "Account not found");
             }
-            var newBalance = balanceAccess.adjust(accountId, resolvedWorld, resolvedCurrency, delta);
-            return new EconomyResponse(requestedAmount, newBalance, ResponseType.SUCCESS, "");
+            return change.apply(world, currency);
         } catch (Exception ex) {
-            logger.log(Level.WARNING, String.format("%s called %s but it failed", pluginName, calledMethod), ex);
-            return new EconomyResponse(BigDecimal.ZERO, balance, ResponseType.FAILURE, ex.getMessage());
+            return failedChange(pluginName, calledMethod, balance, ex);
         }
+    }
+
+    private EconomyResponse failedChange(String pluginName, String calledMethod, BigDecimal balance, Exception ex) {
+        logger.log(Level.WARNING, String.format("%s called %s but it failed", pluginName, calledMethod), ex);
+        return new EconomyResponse(BigDecimal.ZERO, balance, ResponseType.FAILURE, ex.getMessage());
     }
 
     private boolean accountsNotSupported(String pluginName, String calledMethod) {
@@ -371,14 +405,21 @@ public class EconomyImp implements Economy {
 
     @Override
     public boolean renameAccount(String pluginName, UUID accountId, String name) {
-        var opt = accountAccess.getAccount(accountId);
-        if (opt.isEmpty()) {
-            logger.warning(String.format("Account(accountId='%s') does not exist", accountId));
+        try {
+            return accountLocks.withLock(accountId, () -> {
+                var opt = accountAccess.getAccount(accountId);
+                if (opt.isEmpty()) {
+                    logger.warning(String.format("Account(accountId='%s') does not exist", accountId));
+                    return false;
+                }
+                opt.get().setName(name);
+                accountAccess.save(opt.get());
+                return true;
+            });
+        } catch (AccountBusyException ex) {
+            logger.log(Level.WARNING, String.format("%s called renameAccount but it failed", pluginName), ex);
             return false;
         }
-        opt.get().setName(name);
-        accountAccess.save(opt.get());
-        return true;
     }
 
     @Override

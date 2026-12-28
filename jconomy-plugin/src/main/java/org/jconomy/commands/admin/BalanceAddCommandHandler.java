@@ -4,6 +4,8 @@ import org.bukkit.command.CommandSender;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.execution.CommandExecutionHandler;
 
+import org.jconomy.accounts.AccountBusyException;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.balances.BalanceAccess;
 import org.jconomy.config.economy.EconomyConfig;
 
@@ -12,14 +14,20 @@ public class BalanceAddCommandHandler implements CommandExecutionHandler<Command
     private final BalanceAccess balanceAccess;
     private final EconomyConfig economyConfig;
     private final AdminArgumentParser argumentParser;
+    private final AccountLocks accountLocks;
+    private final BusyAccountReporter busyAccountReporter;
 
     public BalanceAddCommandHandler(
             BalanceAccess balanceAccess,
             EconomyConfig economyConfig,
-            AdminArgumentParser argumentParser) {
+            AdminArgumentParser argumentParser,
+            AccountLocks accountLocks,
+            BusyAccountReporter busyAccountReporter) {
         this.balanceAccess = balanceAccess;
         this.economyConfig = economyConfig;
         this.argumentParser = argumentParser;
+        this.accountLocks = accountLocks;
+        this.busyAccountReporter = busyAccountReporter;
     }
 
     public void execute(CommandContext<CommandSender> context) {
@@ -37,9 +45,13 @@ public class BalanceAddCommandHandler implements CommandExecutionHandler<Command
         if (amount == null) return;
 
         var world = economyConfig.getDefaultWorldName();
-        var newAmount = balanceAccess.adjust(player.getUniqueId(), world, currency, amount);
-
-        sender.sendMessage("Added " + amount.toPlainString() + " " + currency
-                + " to " + playerName + " (new balance: " + newAmount.toPlainString() + ")");
+        try {
+            var newAmount = accountLocks.withLock(player.getUniqueId(), () ->
+                    balanceAccess.adjust(player.getUniqueId(), world, currency, amount));
+            sender.sendMessage("Added " + amount.toPlainString() + " " + currency
+                    + " to " + playerName + " (new balance: " + newAmount.toPlainString() + ")");
+        } catch (AccountBusyException ex) {
+            busyAccountReporter.report(sender, playerName, ex);
+        }
     }
 }

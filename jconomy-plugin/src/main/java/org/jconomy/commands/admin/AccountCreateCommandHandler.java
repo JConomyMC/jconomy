@@ -5,16 +5,23 @@ import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.execution.CommandExecutionHandler;
 
 import org.jconomy.accounts.Account;
+import org.jconomy.accounts.AccountBusyException;
+import org.jconomy.accounts.AccountLocks;
 import org.jconomy.accounts.CachedAccountRepository;
 
 public class AccountCreateCommandHandler implements CommandExecutionHandler<CommandSender> {
 
     private final CachedAccountRepository accountAccess;
     private final AdminArgumentParser argumentParser;
+    private final AccountLocks accountLocks;
+    private final BusyAccountReporter busyAccountReporter;
 
-    public AccountCreateCommandHandler(CachedAccountRepository accountAccess, AdminArgumentParser argumentParser) {
+    public AccountCreateCommandHandler(CachedAccountRepository accountAccess, AdminArgumentParser argumentParser,
+            AccountLocks accountLocks, BusyAccountReporter busyAccountReporter) {
         this.accountAccess = accountAccess;
         this.argumentParser = argumentParser;
+        this.accountLocks = accountLocks;
+        this.busyAccountReporter = busyAccountReporter;
     }
 
     public void execute(CommandContext<CommandSender> context) {
@@ -24,13 +31,21 @@ public class AccountCreateCommandHandler implements CommandExecutionHandler<Comm
         var player = argumentParser.resolvePlayer(sender, playerName);
         if (player == null) return;
 
-        var id = player.getUniqueId();
-        var created = accountAccess.getAccount(id).isEmpty();
-        if (created) accountAccess.save(new Account(id, player.getName()));
-        if (created) {
-            sender.sendMessage("Created account for " + playerName);
-        } else {
-            sender.sendMessage("Account already exists for " + playerName);
+        var account = new Account(player.getUniqueId(), player.getName());
+        try {
+            if (accountLocks.withLock(account.getAccountId(), () -> createIfAbsent(account))) {
+                sender.sendMessage("Created account for " + playerName);
+            } else {
+                sender.sendMessage("Account already exists for " + playerName);
+            }
+        } catch (AccountBusyException ex) {
+            busyAccountReporter.report(sender, playerName, ex);
         }
+    }
+
+    private boolean createIfAbsent(Account account) {
+        if (accountAccess.getAccount(account.getAccountId()).isPresent()) return false;
+        accountAccess.save(account);
+        return true;
     }
 }

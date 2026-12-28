@@ -33,6 +33,11 @@ public interface TransferImporter {
      * This method is always invoked on an async thread. Implementations must not
      * call the Bukkit API directly, as most Bukkit API methods are not thread-safe.
      * </p>
+     * <p>
+     * Change balances through {@code net.milkbowl.vault2.economy.Economy}, not the repositories.
+     * Writing to {@link org.jconomy.balances.BalanceRepository} directly bypasses the account's lock
+     * and the balance cache, so the change can be lost or overwrite another.
+     * </p>
      *
      * @param plan the plan produced by {@link #createPlan(ConflictPolicy)} to execute
      */

@@ -1,0 +1,22 @@
+name: Publish vault-account-lock-tests Snapshot
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'vault-account-lock-tests/**'
+      - 'pom.xml'
+      - '.github/workflows/snapshot.yml'
+      - '.github/workflows/snapshot-vault-account-lock-tests.yml'
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  snapshot:
+    uses: ./.github/workflows/snapshot.yml
+    with:
+      module: vault-account-lock-tests
+    secrets:
+      CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+      CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
