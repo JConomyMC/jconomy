@@ -23,7 +23,7 @@ class JConomyTestServerTests {
                 () -> JConomyTestServer.builder("missing-jar").jconomyJar(missingJar).start()
         );
 
-        assertEquals("JConomy jar not found: " + missingJar, error.getMessage());
+        assertEquals("Plugin jar not found: " + missingJar, error.getMessage());
     }
 
     @Test
@@ -39,6 +39,6 @@ class JConomyTestServerTests {
                         .start()
         );
 
-        assertEquals("Extension jar not found: " + missingExtension, error.getMessage());
+        assertEquals("File to copy is missing or not a regular file: " + missingExtension, error.getMessage());
     }
 }

@@ -1,16 +1,14 @@
 package org.jconomy.extension.testing;
 
-import java.nio.file.Files;
+import com.jellyrekt.integrationharness.TestServer;
+
 import java.nio.file.Path;
-import java.time.Duration;
-import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * A Spigot server running JConomy in Docker, for integration tests of JConomy and its extensions.
  *
- * <p>Each server gets a fresh workspace under the run root ({@code -Djconomy.integration.runRoot},
+ * <p>Each server gets a fresh workspace under the run root ({@code -Dharness.integration.runRoot},
  * default {@code target/integration-runs}). The Spigot jar and pinned plugins are cached under the cache root
  * ({@code -Djellyrekt.test.cache}, {@code JELLYREKT_TEST_CACHE}, default {@code ~/.jellyrekt/test-cache}).
  * Docker must be running.
@@ -31,21 +29,15 @@ import java.util.Optional;
  */
 public final class JConomyTestServer {
 
-    private static final String LOCK_RESOURCE = "integration/spigot/artifacts-lock.json";
+    private static final String JCONOMY_PLUGIN = "JConomy";
     private static final String VAULT_PLUGIN = "VaultUnlocked";
-    private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(2);
-    private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(30);
+    private static final String EXTENSIONS_DIRECTORY = JCONOMY_PLUGIN + "/extensions/";
+    private static final String CONFIG_FILE = JCONOMY_PLUGIN + "/config.yml";
 
-    private final SpigotServerLifecycleManager lifecycle;
-    private final RunningSpigotServer server;
-    private final RunWorkspace workspace;
-    private final boolean keepRuns;
+    private final TestServer server;
 
-    private JConomyTestServer(SpigotServerLifecycleManager lifecycle, RunningSpigotServer server, RunWorkspace workspace, boolean keepRuns) {
-        this.lifecycle = lifecycle;
+    private JConomyTestServer(TestServer server) {
         this.server = server;
-        this.workspace = workspace;
-        this.keepRuns = keepRuns;
     }
 
     /**
@@ -66,11 +58,7 @@ public final class JConomyTestServer {
      * @throws IllegalStateException if the command could not be delivered
      */
     public String execute(String command) {
-        CommandResult result = server.commands().execute(command);
-        if (!result.delivered()) {
-            throw new IllegalStateException("RCON did not deliver '" + command + "': " + result.output());
-        }
-        return result.output();
+        return server.execute(command);
     }
 
     /**
@@ -80,22 +68,22 @@ public final class JConomyTestServer {
      * @return the data folder
      */
     public Path pluginDataFolder() {
-        return workspace.runDirectory().resolve(RunWorkspace.JCONOMY_DATA_FOLDER);
+        return server.pluginDataFolder(JCONOMY_PLUGIN);
     }
 
     /**
      * Stops the server gracefully and removes its container. The workspace stays until {@link #deleteWorkspace()}.
      */
     public void stop() {
-        lifecycle.stop(server);
+        server.stop();
     }
 
     /**
-     * Deletes the server's workspace, unless {@code -Djconomy.integration.keepRuns=true} is set.
+     * Deletes the server's workspace, unless {@code -Dharness.integration.keepRuns=true} is set.
      * Call it only after the test's assertions passed, so that a failed run's workspace is kept for inspection.
      */
     public void deleteWorkspace() {
-        RunWorkspaceCleanup.cleanup(workspace.runDirectory(), keepRuns, true);
+        server.deleteWorkspace();
     }
 
     /**
@@ -103,15 +91,10 @@ public final class JConomyTestServer {
      */
     public static final class Builder {
 
-        private final String testId;
-        private Path jconomyJar;
-        private List<String> knownPlayers = List.of();
-        private List<Path> extensionJars = List.of();
-        private Optional<String> jconomyConfig = Optional.empty();
-        private Optional<String> dockerNetwork = Optional.empty();
+        private final TestServer.Builder builder;
 
         private Builder(String testId) {
-            this.testId = Objects.requireNonNull(testId, "testId");
+            this.builder = TestServer.builder(Objects.requireNonNull(testId, "testId")).plugins(VAULT_PLUGIN);
         }
 
         /**
@@ -121,7 +104,7 @@ public final class JConomyTestServer {
          * @return this builder
          */
         public Builder jconomyJar(Path jconomyJar) {
-            this.jconomyJar = Objects.requireNonNull(jconomyJar, "jconomyJar");
+            builder.pluginJar(Objects.requireNonNull(jconomyJar, "jconomyJar"));
             return this;
         }
 
@@ -132,7 +115,7 @@ public final class JConomyTestServer {
          * @return this builder
          */
         public Builder knownPlayers(String... knownPlayers) {
-            this.knownPlayers = List.of(knownPlayers);
+            builder.knownPlayers(knownPlayers);
             return this;
         }
 
@@ -144,7 +127,9 @@ public final class JConomyTestServer {
          * @return this builder
          */
         public Builder extensionJars(Path... extensionJars) {
-            this.extensionJars = List.of(extensionJars);
+            for (Path extensionJar : extensionJars) {
+                builder.copyFile(extensionJar, EXTENSIONS_DIRECTORY + extensionJar.getFileName());
+            }
             return this;
         }
 
@@ -156,7 +141,7 @@ public final class JConomyTestServer {
          * @return this builder
          */
         public Builder jconomyConfig(String yaml) {
-            this.jconomyConfig = Optional.of(yaml);
+            builder.seedFile(CONFIG_FILE, yaml);
             return this;
         }
 
@@ -170,7 +155,7 @@ public final class JConomyTestServer {
          * @return this builder
          */
         public Builder dockerNetwork(String dockerNetwork) {
-            this.dockerNetwork = Optional.of(dockerNetwork);
+            builder.dockerNetwork(dockerNetwork);
             return this;
         }
 
@@ -184,59 +169,7 @@ public final class JConomyTestServer {
          *                               or the server does not start
          */
         public JConomyTestServer start() {
-            Objects.requireNonNull(jconomyJar, "jconomyJar");
-            if (!Files.exists(jconomyJar)) {
-                throw new IllegalStateException("JConomy jar not found: " + jconomyJar);
-            }
-            for (Path extensionJar : extensionJars) {
-                if (!Files.exists(extensionJar)) {
-                    throw new IllegalStateException("Extension jar not found: " + extensionJar);
-                }
-            }
-
-            SpigotIntegrationSettings settings = SpigotIntegrationSettings.fromSystem();
-            DefaultProcessRunner processRunner = new DefaultProcessRunner();
-            DockerPreflight.verifyDockerAvailable(processRunner);
-
-            ArtifactLockManifest manifest = loadManifest();
-            Path buildContext = new RuntimeImageBuildContext(settings.cacheRoot().resolve("docker/runtime")).prepare();
-            new RuntimeImageManager(new ProcessDockerClient(buildContext))
-                    .ensureImage(settings.dockerImageName(), false);
-
-            Path spigotJar = SpigotArtifactCacheManager.fromManifest(
-                    settings.cacheRoot(),
-                    manifest,
-                    new HttpArtifactFetcher(),
-                    new DockerBuildToolsSpigotJarBuilder(processRunner, settings.dockerImageName(), settings.buildToolsTimeout())
-            ).ensureSpigotJar();
-            Path vaultJar = new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
-                    .ensure(List.of(manifest.plugin(VAULT_PLUGIN)))
-                    .getFirst();
-
-            RunWorkspace workspace = new RunWorkspaceManager(settings.runRoot()).createWorkspace(new RunWorkspaceRequest(
-                    testId,
-                    spigotJar,
-                    List.of(vaultJar, jconomyJar),
-                    extensionJars,
-                    knownPlayers,
-                    jconomyConfig
-            ));
-
-            SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
-                    settings.dockerImageName(),
-                    RunWorkspace.RCON_PASSWORD,
-                    STARTUP_TIMEOUT,
-                    SHUTDOWN_TIMEOUT
-            );
-            return new JConomyTestServer(lifecycle, lifecycle.start(workspace, dockerNetwork), workspace, settings.keepRuns());
-        }
-
-        private static ArtifactLockManifest loadManifest() {
-            ArtifactLockManifest manifest = ArtifactLockManifestLoader.loadFromResource(LOCK_RESOURCE);
-            if (manifest.buildTools().sha256().contains("REPLACE_WITH_REAL_SHA256")) {
-                throw new IllegalStateException("artifacts-lock.json must contain a real BuildTools SHA-256 before running integration tests.");
-            }
-            return manifest;
+            return new JConomyTestServer(builder.start());
         }
     }
 }
