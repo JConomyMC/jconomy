@@ -336,14 +336,14 @@ The harness builds Spigot with BuildTools inside the runtime container, and cach
 - A build that takes longer than 30 minutes is stopped and fails the test. Change the limit with an ISO-8601 duration:
 
 ```bash
--Djconomy.integration.buildTools.timeout=PT45M
+-Dharness.integration.buildTools.timeout=PT45M
 ```
 
 ### Server Container
 
 The harness runs the Spigot server with [Testcontainers](https://testcontainers.com/). The run workspace is mounted into the container, so the server's files, including `logs/latest.log`, are in the run directory. RCON is published on a free host port.
 
-The container runs the `jellyrekt-minecraft-test-runtime` image. If it's missing, the harness builds it from the Dockerfile bundled in the module, copied to `docker/runtime/` in the cache root.
+The container runs the `jellyrekt-minecraft-test-runtime` image. If it's missing, the harness builds it from the Dockerfile it bundles, copied to `docker/runtime/` in the cache root.
 
 Testcontainers also starts a `testcontainers/ryuk` container. It removes the server container when the test ends, even if the test JVM is killed, and then removes itself.
 
@@ -354,7 +354,7 @@ Testcontainers also starts a `testcontainers/ryuk` container. It removes the ser
 - Preserve all run workspaces with:
 
 ```bash
--Djconomy.integration.keepRuns=true
+-Dharness.integration.keepRuns=true
 ```
 
 Persistent cache artifacts are not deleted by run cleanup.
