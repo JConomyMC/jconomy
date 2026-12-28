@@ -52,7 +52,6 @@ mvn -pl jconomy-impl test
 - **SQLite JDBC** — in-memory and file-based storage
 - **JUnit 5 + Mockito** — testing
 - **commons-lang** — utility functions
-- **com.jellyrekt.storage** — config provider wrappers
 
 ## Not in this module
 
