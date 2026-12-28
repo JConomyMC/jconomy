@@ -3,30 +3,34 @@ package org.jconomy.config;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 
-import com.jellyrekt.storage.configuration.ConfigurationSectionProvider;
-import com.jellyrekt.storage.configuration.ConfigurationSectionStorage;
+public class DefaultJConomyConfig implements JConomyConfig {
 
-public class DefaultJConomyConfig extends ConfigurationSectionStorage implements JConomyConfig {
-
+    private final Supplier<ConfigurationSection> configurationSectionSupplier;
     private final BiConsumer<String, Object> writer;
     private final Runnable saveAction;
 
-    public DefaultJConomyConfig(ConfigurationSectionProvider configurationSectionProvider, Runnable saveAction) {
-        super(configurationSectionProvider);
+    public DefaultJConomyConfig(Supplier<ConfigurationSection> configurationSectionSupplier, Runnable saveAction) {
+        this.configurationSectionSupplier = configurationSectionSupplier;
         this.writer = (path, value) -> getConfigurationSection().set(path, value);
         this.saveAction = saveAction;
     }
 
     private DefaultJConomyConfig(
-            ConfigurationSectionProvider configurationSectionProvider,
+            Supplier<ConfigurationSection> configurationSectionSupplier,
             BiConsumer<String, Object> writer,
             Runnable saveAction) {
-        super(configurationSectionProvider);
+        this.configurationSectionSupplier = configurationSectionSupplier;
         this.writer = writer;
         this.saveAction = saveAction;
+    }
+
+    private ConfigurationSection getConfigurationSection() {
+        return configurationSectionSupplier.get();
     }
 
     @Override

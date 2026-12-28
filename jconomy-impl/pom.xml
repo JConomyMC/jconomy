@@ -55,19 +55,6 @@
         </dependency>
 
         <dependency>
-            <groupId>com.jellyrekt.storage</groupId>
-            <artifactId>file-configuration-storage</artifactId>
-            <version>1.2.0</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.jellyrekt.storage</groupId>
-            <artifactId>file-configuration-storage-test</artifactId>
-            <version>1.0.1</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>6.0.1</version>

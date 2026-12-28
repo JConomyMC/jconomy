@@ -1,8 +1,10 @@
 package org.jconomy.config;
 
-import org.jconomy.config.economy.YamlEconomyConfig;
+import java.io.StringReader;
 
-import com.jellyrekt.storage.configuration.file.yaml.StringYamlConfigurationProvider;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import org.jconomy.config.economy.YamlEconomyConfig;
 
 public final class YamlConfigFixture {
 
@@ -10,8 +12,8 @@ public final class YamlConfigFixture {
     }
 
     public static JConomyConfig jconomyConfig(String yaml) {
-        var provider = new StringYamlConfigurationProvider(yaml);
-        return new DefaultJConomyConfig(provider::getFileConfiguration, () -> { });
+        var configuration = YamlConfiguration.loadConfiguration(new StringReader(yaml));
+        return new DefaultJConomyConfig(() -> configuration, () -> { });
     }
 
     public static YamlEconomyConfig economyConfig(String yaml) {
